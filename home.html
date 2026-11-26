@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#80766e"/>
+  <title>StillRoom — A quiet place on the internet</title>
+  <meta name="description" content="A quiet place on the internet. It's a rainy evening, come write a little."/>
+  <link rel="icon" href="./favicon.svg"/>
+  <link rel="stylesheet" href="./css/style.css"/>
+  <style>
+    .toolbar_logo_text {
+      font-family: var(--font-courier), monospace;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.5px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .editor_room__i3Bvr {
+      background: rgb(128, 118, 110);
+      color: #2A251C;
+    }
+
+    /* Line Height Adjustment Mode */
+    .line_adjust_overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: none;
+      cursor: ns-resize;
+      background: rgba(18, 14, 12, 0.14);
+      user-select: none;
+      touch-action: none;
+    }
+    .line_adjust_overlay[data-open="true"] {
+      display: block;
+    }
+    .line_adjust_hint {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(29, 24, 21, 0.9);
+      color: #f3ece2;
+      font-family: var(--font-sans), system-ui, sans-serif;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .line_adjust_guide_pill {
+      position: fixed;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #b46a47;
+      color: #fff;
+      font-family: var(--font-courier), monospace;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .line_adjust_done_wrap {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 46;
+      pointer-events: auto;
+    }
+    .line_adjust_done_btn {
+      padding: 13px 38px;
+      border-radius: 999px;
+      border: none;
+      background: #b46a47;
+      color: #fff;
+      font-family: var(--font-sans), system-ui, sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .line_adjust_done_btn:hover {
+      background: #c67852;
+      transform: translateY(-2px);
+    }
+    .settings_action_btn {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-raised);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .settings_action_btn:hover {
+      border-color: var(--ink);
+      background: var(--bg);
+    }
+
+    /* Rename / New Folder Modal */
+    .sr_modal_overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(18, 14, 12, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .sr_modal_overlay[data-open="true"] {
+      display: flex;
+    }
+    .sr_modal_box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface-raised);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      font-family: var(--font-sans), system-ui, sans-serif;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sr_modal_box h3 {
+      margin: 0;
+      font-family: var(--font-serif), Georgia, serif;
+      font-weight: 400;
+      font-size: 20px;
+    }
+    .sr_modal_input {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    .sr_modal_input:focus {
+      border-color: var(--accent);
+    }
+    .sr_modal_btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .sr_modal_btn_sec {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-secondary);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .sr_modal_btn_pri {
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: none;
+      background: #b46a47;
+      color: #fff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar Backdrop Overlay -->
+  <div id="sidebarOverlay" class="sidebar_overlay" data-open="false"></div>
+
+  <!-- Left Sidebar (Sessions, Projects, Profile & Dashboard) -->
+  <aside id="leftSidebar" class="sidebar_drawer" data-open="false" aria-label="Projects and Sessions">
+    <div class="sidebar_header">
+      <div class="sidebar_brand">
+        <a href="./index.html" class="sidebar_brand_title" id="sidebarBrandLogo" style="text-decoration: none; color: inherit;">StillRoom.</a>
+      </div>
+      <div id="sidebarProfilePill" class="sidebar_profile_pill"></div>
+    </div>
+
+    <div class="sidebar_nav">
+      <button type="button" id="sidebarDashboardBtn" class="sidebar_dashboard_btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
+          <path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48ZM32,64H224V88H32ZM224,192H32V104H224v88Zm-96-64a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H136A8,8,0,0,1,128,128Zm0,32a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H136A8,8,0,0,1,128,160ZM64,128a16,16,0,1,1,16,16A16,16,0,0,1,64,128Z"></path>
+        </svg>
+        <span>My Dashboard</span>
+      </button>
+    </div>
+
+    <div class="sidebar_sessions_header">
+      <span class="sidebar_sessions_title">Projects &amp; Sessions</span>
+      <div class="sidebar_header_actions">
+        <button type="button" id="newFolderBtn" class="sidebar_new_btn" title="Create new project folder">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Zm-48-56a8,8,0,0,1-8,8H136v24a8,8,0,0,1-16,0V152H96a8,8,0,0,1,0-16h24V112a8,8,0,0,1,16,0v24h24A8,8,0,0,1,168,144Z"></path>
+          </svg>
+          <span>Project</span>
+        </button>
+        <button type="button" id="newSessionBtn" class="sidebar_new_btn" title="Create new draft">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path>
+          </svg>
+          <span>Draft</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="sidebarSessionList" class="sidebar_session_list"></div>
+  </aside>
+
+  <!-- Typewriter Workspace -->
+  <div class="editor_room__i3Bvr" style="background: rgb(128, 118, 110); color: #2A251C; --page-font: var(--font-courier); --faded: 42,37,28;" data-typing="false" data-dark="false">
+    <!-- Ambient Vignette & Lamp Lighting Effects -->
+    <div class="editor_vignette__yTgc6" aria-hidden="true" style="background: radial-gradient(ellipse 120% 90% at 50% 55%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.22) 100%);"></div>
+    <div class="editor_beam__o0OZX" aria-hidden="true" style="width: 1290px; height: 645px; margin-left: -645px; margin-top: -645px; background: radial-gradient(ellipse 42% 72% at 50% 100%, rgba(255,244,224,0.902) 0%, rgba(255,244,224,0.875) 20%, rgba(255,244,224,0.704) 40%, rgba(255,244,224,0.343) 66%, rgba(255,244,224,0.072) 88%, rgba(255,244,224,0.000) 100%); --spread: 59deg;"></div>
+    <div class="editor_halo__TOAEU" aria-hidden="true" style="background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,244,224,0.108) 0%, rgba(255,244,224,0.045) 45%, rgba(255,244,224,0.000) 100%);"></div>
+
+    <!-- Typewriter Page & Stage -->
+    <div class="editor_stage__BNkOE" data-stage="true" style="--lr: 430px;">
+      <div class="editor_column__pgk_a">
+        <textarea class="editor_text__Znixu" aria-label="Your page" spellcheck="false" autocapitalize="sentences" autocomplete="off" rows="1" style="font-size: 18px; line-height: 34px;">What are we writing today?&#10;&#10;</textarea>
+        <div class="editor_mirror__Ep84e" aria-hidden="true" style="font-size: 18px; line-height: 34px;"></div>
+        <span class="editor_gauge__I9WnJ" aria-hidden="true" style="font-size: 18px;">0000000000</span>
+      </div>
+    </div>
+
+    <!-- Mechanical Rails, Guides, and Carriage -->
+    <div class="editor_rail__wzRkQ" data-machine="portable" aria-hidden="true"></div>
+    <div class="editor_guide__62kfb" aria-hidden="true"></div>
+    <div class="editor_carriage__wiCbD" data-machine="portable" aria-hidden="true">
+      <span class="editor_lens__jZAsl"></span>
+      <span></span>
+      <span></span>
+      <span class="editor_off__bMOdJ"></span>
+    </div>
+
+    <!-- Top Toolbar -->
+    <header class="toolbar_bar__CSnNv" data-keep-panel="true">
+      <div class="toolbar_left__W1cKp">
+        <!-- Sidebar Toggle Button (Single Source) -->
+        <button type="button" id="sidebarToggleBtn" class="toolbar_icon__mQi87" aria-label="Open sessions sidebar" title="Projects &amp; Sessions" style="margin-right: 6px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path>
+          </svg>
+        </button>
+        <a href="./home.html" class="toolbar_logo_text" id="toolbarBrandLogo">StillRoom.</a>
+      </div>
+
+      <nav aria-label="Editor" class="toolbar_actions__l3el8">
+        <!-- Settings button -->
+        <span class="toolbar_hintWrap__njzC5">
+          <button type="button" id="settingsBtn" class="toolbar_icon__mQi87" aria-label="Settings" aria-expanded="false" title="Settings">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
+              <path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"></path>
+            </svg>
+          </button>
+        </span>
+
+        <!-- Sound toggle button -->
+        <button type="button" id="soundToggleBtn" class="toolbar_icon__mQi87" aria-label="Turn sound on" aria-pressed="true" title="Toggle sound">
+          <svg id="iconSoundOff" style="display:none" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L73.55,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V175.09l42.08,46.29a8,8,0,1,0,11.84-10.76ZM32,96H72v64H32ZM144,207.64,88,164.09V95.89l56,61.6Zm42-63.77a24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.57,40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.59Zm-80.16-76a8,8,0,0,1,1.4-11.23l39.85-31A8,8,0,0,1,160,32v74.83a8,8,0,0,1-16,0V48.36l-26.94,21A8,8,0,0,1,105.84,67.91ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"></path>
+          </svg>
+          <svg id="iconSoundOn" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M160,32a8,8,0,0,0-8.56.74L83.2,88H40A16,16,0,0,0,24,104v48a16,16,0,0,0,16,16H83.2l68.24,55.26A8,8,0,0,0,160,224a7.86,7.86,0,0,0,3.9-1A8,8,0,0,0,168,216V40A8,8,0,0,0,160,32ZM40,104H80v48H40ZM152,207.64,96,162.24V93.76l56-45.4ZM192,128a39.88,39.88,0,0,0-11.72-28.28,8,8,0,1,0-11.31,11.31,24,24,0,0,1,0,33.94,8,8,0,0,0,11.31,11.31A39.88,39.88,0,0,0,192,128Zm32,0a71.72,71.72,0,0,0-21.09-50.91,8,8,0,1,0-11.31,11.31,56,56,0,0,1,0,79.2,8,8,0,1,0,11.31,11.31A71.72,71.72,0,0,0,224,128Z"></path>
+          </svg>
+        </button>
+
+        <!-- Fullscreen toggle button -->
+        <button type="button" id="fullscreenBtn" class="toolbar_icon__mQi87" aria-label="Full screen" title="Full screen">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M216,48V96a8,8,0,0,1-16,0V67.31l-42.34,42.35a8,8,0,0,1-11.32-11.32L188.69,56H160a8,8,0,0,1,0-16h48A8,8,0,0,1,216,48ZM98.34,146.34,56,188.69V160a8,8,0,0,0-16,0v48a8,8,0,0,0,8,8H96a8,8,0,0,0,0-16H67.31l42.35-42.34a8,8,0,0,0-11.32-11.32ZM208,152a8,8,0,0,0-8,8v28.69l-42.34-42.35a8,8,0,0,0-11.32,11.32L188.69,200H160a8,8,0,0,0,0,16h48a8,8,0,0,0,8-8V160A8,8,0,0,0,208,152ZM67.31,56H96a8,8,0,0,0,0-16H48a8,8,0,0,0-8,8V96a8,8,0,0,0,16,0V67.31l42.34,42.35a8,8,0,0,0,11.32-11.32Z"></path>
+          </svg>
+        </button>
+
+        <!-- Forward only button -->
+        <button type="button" id="forwardOnlyBtn" class="toolbar_pill___ww31" aria-pressed="false" title="Toggle Forward Only mode">
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M216,40H68.53a16.08,16.08,0,0,0-13.72,7.77L9.14,123.88a8,8,0,0,0,0,8.24l45.67,76.11A16.08,16.08,0,0,0,68.53,216H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM61.67,204.12,68.53,200h0ZM216,200H68.53l-43.2-72,43.2-72H216ZM106.34,146.34,124.69,128l-18.35-18.34a8,8,0,0,1,11.32-11.32L136,116.69l18.34-18.35a8,8,0,0,1,11.32,11.32L147.31,128l18.35,18.34a8,8,0,0,1-11.32,11.32L136,139.31l-18.34,18.35a8,8,0,0,1-11.32-11.32Z"></path>
+          </svg>
+          Forward only
+        </button>
+
+        <!-- Saved status button -->
+        <button type="button" id="saveStatus" class="toolbar_primary__jmJHv" aria-label="Saved" title="Saved">
+          <span id="saveStatusIcon" class="toolbar_status__UffYV" data-state="saved-local" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 256 256">
+              <path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"></path>
+            </svg>
+          </span>
+          <span id="saveStatusText">Saved</span>
+        </button>
+
+        <!-- Export Menu -->
+        <div class="toolbar_menuWrap__T6TfP">
+          <button type="button" id="exportBtn" class="toolbar_icon__mQi87" aria-label="Export" title="Export" aria-expanded="false">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
+              <path d="M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96H80a8,8,0,0,1,0,16H56v96H200V112H176a8,8,0,0,1,0-16h24A16,16,0,0,1,216,112ZM93.66,69.66,120,43.31V136a8,8,0,0,0,16,0V43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66Z"></path>
+            </svg>
+          </button>
+          <div id="exportMenu" class="toolbar_menu__kZHfC" data-open="false">
+            <button type="button" id="exportTxt" class="toolbar_item__Z9_rX">Download as Text (.txt)</button>
+            <button type="button" id="exportMd" class="toolbar_item__Z9_rX">Download as Markdown (.md)</button>
+            <button type="button" id="exportPrint" class="toolbar_item__Z9_rX">Print Page</button>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Word counter footer -->
+    <footer class="editor_footer__HfpVo">
+      <span id="wordCountDisplay">0 words</span>
+    </footer>
+  </div>
+
+  <!-- Settings Drawer Panel -->
+  <aside id="settingsDrawer" class="settings_sheet__Xd2JC" aria-label="Settings" tabindex="-1" data-open="false">
+    <div class="settings_head__YCLlM">
+      <h2 class="settings_title__3KssT">Settings</h2>
+      <button type="button" id="settingsCloseBtn" class="settings_close__RcLqV" aria-label="Close settings">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
+          <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="settings_tabs__kq2_6" aria-label="Settings sections">
+      <button type="button" class="settings_tab__Ixb9Q" data-tab="page" aria-current="page">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256"><path d="M216,40H56A16,16,0,0,0,40,56V200a16,16,0,0,0,16,16H216a8,8,0,0,0,8-8V48A8,8,0,0,0,216,40ZM56,56H208V200H56a8,8,0,0,1-8-8V56A8,8,0,0,1,56,56Z"></path></svg>
+        Page
+      </button>
+      <button type="button" class="settings_tab__Ixb9Q" data-tab="lamp">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256"><path d="M128,24A72,72,0,0,0,56,96a71.49,71.49,0,0,0,21.51,51.36L96,165.66V184a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V165.66l18.49-18.3A71.49,71.49,0,0,0,200,96,72,72,0,0,0,128,24Zm16,152H112V168h32Zm-4.66-24H116.66l-14-13.88A55.61,55.61,0,0,1,88,96a40,40,0,1,1,80,0,55.61,55.61,0,0,1-14.66,42.12ZM104,208a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,208Z"></path></svg>
+        Lamp
+      </button>
+      <button type="button" class="settings_tab__Ixb9Q" data-tab="sound">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256"><path d="M160,32a8,8,0,0,0-8.56.74L83.2,88H40A16,16,0,0,0,24,104v48a16,16,0,0,0,16,16H83.2l68.24,55.26A8,8,0,0,0,160,224a7.86,7.86,0,0,0,3.9-1A8,8,0,0,0,168,216V40A8,8,0,0,0,160,32ZM40,104H80v48H40ZM152,207.64,96,162.24V93.76l56-45.4ZM192,128a39.88,39.88,0,0,0-11.72-28.28,8,8,0,1,0-11.31,11.31,24,24,0,0,1,0,33.94,8,8,0,0,0,11.31,11.31A39.88,39.88,0,0,0,192,128Zm32,0a71.72,71.72,0,0,0-21.09-50.91,8,8,0,1,0-11.31,11.31,56,56,0,0,1,0,79.2,8,8,0,1,0,11.31,11.31A71.72,71.72,0,0,0,224,128Z"></path></svg>
+        Sound
+      </button>
+      <button type="button" class="settings_tab__Ixb9Q" data-tab="writing">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.69a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.69,147.31,64l24-24L216,84.69Z"></path></svg>
+        Writing
+      </button>
+    </nav>
+
+    <div class="settings_content__0yS8N">
+      <!-- Section: Page -->
+      <div class="settings_card__QDbKI" data-settings-panel="page">
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Paper</span>
+            <small>The colour of the sheet under the lamp.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <span class="settings_select__rhJnE">
+              <select id="settingPaper"></select>
+            </span>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Typeface</span>
+            <small>Authentic mechanical typewriter fonts.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <span class="settings_select__rhJnE">
+              <select id="settingFont"></select>
+            </span>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Machine</span>
+            <small>Changes the weight and acoustics of key strikes.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <span class="settings_select__rhJnE">
+              <select id="settingMachine"></select>
+            </span>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Typewriter Line</span>
+            <small>Move the vertical position of the typing line.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <button type="button" id="adjustLineBtn" class="settings_action_btn">Adjust line</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Lamp -->
+      <div class="settings_card__QDbKI" data-settings-panel="lamp" style="display:none;">
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Warmth</span>
+            <small>From cool daylight to warm desk lamp.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <input type="range" min="0" max="100" id="settingWarmth" class="settings_slider__Gvnf0"/>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Brightness</span>
+            <small>How strongly the lamp lights the line.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <input type="range" min="0" max="100" id="settingIntensity" class="settings_slider__Gvnf0"/>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Halo</span>
+            <small>How wide the light beam spreads.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <input type="range" min="0" max="100" id="settingHalo" class="settings_slider__Gvnf0"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Sound (Independent Volumes for Typewriter & Ambience) -->
+      <div class="settings_card__QDbKI" data-settings-panel="sound" style="display:none;">
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Master Sound</span>
+            <small>Turn all sounds on or off.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <button type="button" role="switch" id="settingSound" class="settings_switch__bNsAN" aria-label="Master Sound" aria-checked="true">
+              <span></span>
+            </button>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Typewriter Volume</span>
+            <small>Volume for key strikes and mechanical clacks.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <input type="range" min="0" max="100" id="settingKeyVolume" class="settings_slider__Gvnf0"/>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Ambience Volume</span>
+            <small>Volume for fireplace, rain, and nature loops.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <input type="range" min="0" max="100" id="settingAmbienceVolume" class="settings_slider__Gvnf0"/>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Key sounds</span>
+            <small>Acoustic strike for each typed character.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <button type="button" role="switch" id="settingKeySounds" class="settings_switch__bNsAN" aria-label="Key sounds" aria-checked="true">
+              <span></span>
+            </button>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Margin Bell</span>
+            <small>Rings eight characters before margin.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <button type="button" role="switch" id="settingBell" class="settings_switch__bNsAN" aria-label="Margin Bell" aria-checked="true">
+              <span></span>
+            </button>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Carriage return</span>
+            <small>Mechanical sweep and bell sound on new line.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <button type="button" role="switch" id="settingCarriageReturn" class="settings_switch__bNsAN" aria-label="Carriage return" aria-checked="true">
+              <span></span>
+            </button>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Ambience</span>
+            <small>Cozy background loops.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <span class="settings_select__rhJnE">
+              <select id="settingAmbience"></select>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Writing -->
+      <div class="settings_card__QDbKI" data-settings-panel="writing" style="display:none;">
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Forward only</span>
+            <small>Real mechanical typewriter mode: no deleting, cursor only advances.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <button type="button" role="switch" id="settingForwardOnly" class="settings_switch__bNsAN" aria-label="Forward only" aria-checked="false">
+              <span></span>
+            </button>
+          </div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL">
+            <span>Spell check</span>
+            <small>Underlines spelling mistakes as you type.</small>
+          </div>
+          <div class="settings_control__W0laj">
+            <button type="button" role="switch" id="settingSpellcheck" class="settings_switch__bNsAN" aria-label="Spell check" aria-checked="false">
+              <span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="settings_version__hdoLv">stillroom. v1.0 &middot; Changes apply as you go.</p>
+    </div>
+  </aside>
+
+  <!-- Line Height Adjustment Overlay -->
+  <div id="lineAdjustOverlay" class="line_adjust_overlay" data-open="false" aria-label="Adjust typewriter line height">
+    <div class="line_adjust_hint">Drag up or down anywhere to set your typewriter line height (or use &uarr; / &darr;)</div>
+    <div id="lineAdjustGuidePill" class="line_adjust_guide_pill" style="top: 64%;">64%</div>
+    <div class="line_adjust_done_wrap">
+      <button type="button" id="lineAdjustDoneBtn" class="line_adjust_done_btn">Done!</button>
+    </div>
+  </div>
+
+  <!-- Sidebar Context / Vertical ... Menu -->
+  <div id="sidebarContextMenu" class="sr_context_menu" data-open="false" role="menu"></div>
+
+  <!-- Rename / Create Folder Modal -->
+  <div id="renameModal" class="sr_modal_overlay" data-open="false">
+    <form id="renameForm" class="sr_modal_box">
+      <h3 id="renameModalTitle">What is the draft's new name?</h3>
+      <input type="text" id="renameModalInput" class="sr_modal_input" autocomplete="off" required/>
+      <div class="sr_modal_btns">
+        <button type="button" id="renameCancelBtn" class="sr_modal_btn_sec">Cancel</button>
+        <button type="submit" id="renameSaveBtn" class="sr_modal_btn_pri">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Application Bootstrap -->
+  <script type="module">
+    import { DEFAULT_CONFIG, INITIAL_TEXT, countWords, getPageTitle } from "./js/config.js?v=3";
+    import { TypewriterSoundEngine } from "./js/sound.js?v=3";
+    import { TypewriterEditor } from "./js/editor.js?v=3";
+    import { TypewriterToolbar } from "./js/toolbar.js?v=3";
+    import { TypewriterSettings } from "./js/settings.js?v=3";
+    import { ApiClient } from "./js/api.js?v=3";
+
+    // 1. Initialize Sound Engine
+    const soundEngine = new TypewriterSoundEngine();
+
+    // State Variables
+    let currentUser = null;
+    let projects = [];
+    let folders = [];
+    let activeProjectId = null;
+    let pendingAdded = 0;
+    let pendingDeleted = 0;
+    let activeSeconds = 0;
+    let lastActivityTime = Date.now();
+    let saveDebounceTimer = null;
+    let activeTimerInterval = null;
+    let isSidebarOpen = false;
+    let dragPayload = null;
+
+    // DOM Elements
+    const sidebarEl = document.getElementById("leftSidebar");
+    const sidebarOverlayEl = document.getElementById("sidebarOverlay");
+    const sidebarToggleBtn = document.getElementById("sidebarToggleBtn");
+    const sidebarSessionListEl = document.getElementById("sidebarSessionList");
+    const newSessionBtn = document.getElementById("newSessionBtn");
+    const newFolderBtn = document.getElementById("newFolderBtn");
+    const sidebarDashboardBtn = document.getElementById("sidebarDashboardBtn");
+    const sidebarProfilePill = document.getElementById("sidebarProfilePill");
+    const saveStatusEl = document.getElementById("saveStatus");
+    const saveStatusText = document.getElementById("saveStatusText");
+    const saveStatusIcon = document.getElementById("saveStatusIcon");
+    const wordCountDisplay = document.getElementById("wordCountDisplay");
+
+    const lineAdjustOverlay = document.getElementById("lineAdjustOverlay");
+    const lineAdjustGuidePill = document.getElementById("lineAdjustGuidePill");
+    const lineAdjustDoneBtn = document.getElementById("lineAdjustDoneBtn");
+    const sidebarContextMenu = document.getElementById("sidebarContextMenu");
+    const renameModal = document.getElementById("renameModal");
+    const renameForm = document.getElementById("renameForm");
+    const renameModalTitle = document.getElementById("renameModalTitle");
+    const renameModalInput = document.getElementById("renameModalInput");
+    const renameCancelBtn = document.getElementById("renameCancelBtn");
+    let renameModalHandler = null;
+
+    // 2. Load Config from LocalStorage
+    let initialConfig = { ...DEFAULT_CONFIG };
+    try {
+      const saved = localStorage.getItem("typelo:page");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.settings) {
+          initialConfig = { ...initialConfig, ...parsed.settings };
+        }
+      }
+    } catch (e) {
+      console.warn("Could not parse saved settings:", e);
+    }
+
+    // 3. Save State Callback
+    function setSaveState(state) {
+      if (!saveStatusText || !saveStatusIcon) return;
+      saveStatusIcon.setAttribute("data-state", state);
+      if (state === "saving") {
+        saveStatusText.textContent = "Saving…";
+      } else if (state === "error") {
+        saveStatusText.textContent = "Error";
+      } else {
+        saveStatusText.textContent = "Saved";
+      }
+    }
+
+    // 4. Initialize Editor Engine
+    const editor = new TypewriterEditor({
+      soundEngine,
+      config: initialConfig,
+      onSaveStateChange: setSaveState,
+      onWordCountChange: (count) => {
+        if (wordCountDisplay) {
+          wordCountDisplay.textContent = `${count.toLocaleString("en-US")} words`;
+        }
+      },
+      onTitleChange: (title) => {
+        document.title = `${title} — StillRoom.`;
+      },
+      onInputText: (prevText, newText) => {
+        handleEditorInput(prevText, newText);
+      },
+    });
+
+    // 5. Sidebar Toggle Actions (Single Source of Truth)
+    function openSidebar() {
+      isSidebarOpen = true;
+      sidebarEl.setAttribute("data-open", "true");
+      sidebarOverlayEl.setAttribute("data-open", "true");
+      sidebarToggleBtn.setAttribute("aria-expanded", "true");
+      soundEngine.click();
+    }
+
+    function closeSidebar() {
+      isSidebarOpen = false;
+      sidebarEl.setAttribute("data-open", "false");
+      sidebarOverlayEl.setAttribute("data-open", "false");
+      sidebarToggleBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleSidebar() {
+      if (isSidebarOpen) {
+        closeSidebar();
+      } else {
+        openSidebar();
+      }
+    }
+
+    // 6. Initialize Toolbar & Settings
+    const toolbar = new TypewriterToolbar({
+      editor,
+      sound: soundEngine,
+      auth: null,
+      onOpenSettings: () => settings.toggle(),
+      onToggleSidebar: () => toggleSidebar(),
+      onOpenAuth: () => { window.location.href = "./login.html"; },
+    });
+
+    const settings = new TypewriterSettings({
+      editor,
+      sound: soundEngine,
+      toolbar,
+      onAdjustLine: () => startLineAdjustment(),
+    });
+
+    // Line Height Adjustment Mode
+    let isAdjustingLine = false;
+    let isDraggingLine = false;
+
+    function updateLinePill(pct) {
+      if (!lineAdjustGuidePill) return;
+      lineAdjustGuidePill.style.top = `${pct}%`;
+      lineAdjustGuidePill.textContent = `${pct}%`;
+    }
+
+    function startLineAdjustment() {
+      isAdjustingLine = true;
+      closeSidebar();
+      const pct = Math.min(84, Math.max(25, Number(editor.config.linePosition ?? 64)));
+      updateLinePill(pct);
+      lineAdjustOverlay?.setAttribute("data-open", "true");
+    }
+
+    async function finishLineAdjustment() {
+      isAdjustingLine = false;
+      isDraggingLine = false;
+      lineAdjustOverlay?.setAttribute("data-open", "false");
+      editor.updateConfig({ linePosition: editor.config.linePosition });
+      if (currentUser) {
+        try {
+          await ApiClient.saveSettings(editor.config);
+        } catch (e) {}
+      }
+      soundEngine.carriageReturn();
+      editor.textEl.focus({ preventScroll: true });
+    }
+
+    function setLineFromClientY(clientY) {
+      const pct = Math.min(84, Math.max(25, Math.round((clientY / window.innerHeight) * 100)));
+      const clamped = editor.previewLinePosition(pct);
+      updateLinePill(clamped);
+    }
+
+    lineAdjustOverlay?.addEventListener("pointerdown", (e) => {
+      if (e.target === lineAdjustDoneBtn || e.target.closest(".line_adjust_done_wrap")) return;
+      isDraggingLine = true;
+      lineAdjustOverlay.setPointerCapture(e.pointerId);
+      setLineFromClientY(e.clientY);
+    });
+
+    lineAdjustOverlay?.addEventListener("pointermove", (e) => {
+      if (!isDraggingLine) return;
+      setLineFromClientY(e.clientY);
+    });
+
+    lineAdjustOverlay?.addEventListener("pointerup", (e) => {
+      if (!isDraggingLine) return;
+      isDraggingLine = false;
+      try { lineAdjustOverlay.releasePointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    lineAdjustDoneBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      finishLineAdjustment();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!isAdjustingLine) return;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const delta = e.key === "ArrowUp" ? -2 : 2;
+        const next = editor.previewLinePosition((editor.config.linePosition ?? 64) + delta);
+        updateLinePill(next);
+      } else if (e.key === "Enter" || e.key === "Escape") {
+        e.preventDefault();
+        finishLineAdjustment();
+      }
+    });
+
+    // Close sidebar on overlay click
+    sidebarOverlayEl?.addEventListener("click", () => {
+      closeSidebar();
+    });
+
+    // Dashboard navigation
+    sidebarDashboardBtn?.addEventListener("click", () => {
+      soundEngine.click();
+      window.location.href = "./dashboard.html";
+    });
+
+    // New Session button
+    newSessionBtn?.addEventListener("click", async () => {
+      soundEngine.carriageReturn();
+      await createNewProjectSession(null);
+      if (window.innerWidth < 768) closeSidebar();
+    });
+
+    // New Folder (Project) button
+    newFolderBtn?.addEventListener("click", () => {
+      soundEngine.click();
+      openRenameModal("Name your new project folder", "", async (name) => {
+        await createNewFolder(name);
+      });
+    });
+
+    // Rename / Prompt Modal Helpers
+    function openRenameModal(title, initialValue, onSave) {
+      renameModalTitle.textContent = title;
+      renameModalInput.value = initialValue || "";
+      renameModalHandler = onSave;
+      renameModal.setAttribute("data-open", "true");
+      setTimeout(() => {
+        renameModalInput.focus();
+        renameModalInput.select();
+      }, 20);
+    }
+
+    function closeRenameModal() {
+      renameModal.setAttribute("data-open", "false");
+      renameModalHandler = null;
+    }
+
+    renameCancelBtn?.addEventListener("click", closeRenameModal);
+    renameModal?.addEventListener("click", (e) => {
+      if (e.target === renameModal) closeRenameModal();
+    });
+    renameForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const val = renameModalInput.value.trim();
+      if (!val || !renameModalHandler) return;
+      const fn = renameModalHandler;
+      closeRenameModal();
+      await fn(val);
+    });
+
+    // Context menu helpers
+    function hideContextMenu() {
+      sidebarContextMenu?.setAttribute("data-open", "false");
+    }
+    window.addEventListener("click", (e) => {
+      if (sidebarContextMenu && !sidebarContextMenu.contains(e.target) && !e.target.closest(".sidebar_more_btn")) {
+        hideContextMenu();
+      }
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        hideContextMenu();
+        closeRenameModal();
+      }
+    });
+
+    function showContextMenu(x, y, itemsHtml, bindFn) {
+      if (!sidebarContextMenu) return;
+      sidebarContextMenu.innerHTML = itemsHtml;
+      sidebarContextMenu.setAttribute("data-open", "true");
+      const rect = sidebarContextMenu.getBoundingClientRect();
+      const left = Math.min(x, window.innerWidth - rect.width - 12);
+      const top = Math.min(y, window.innerHeight - rect.height - 12);
+      sidebarContextMenu.style.left = `${Math.max(8, left)}px`;
+      sidebarContextMenu.style.top = `${Math.max(8, top)}px`;
+      bindFn(sidebarContextMenu);
+    }
+
+    // 7. Project & User Initialization via ApiClient
+    async function initUserAndProjects() {
+      try {
+        const meRes = await ApiClient.getMe();
+        if (meRes && meRes.authenticated && meRes.user) {
+          currentUser = meRes.user;
+
+          // If not onboarded yet, redirect to onboarding.html
+          if (!currentUser.onboarded) {
+            window.location.href = "./onboarding.html";
+            return;
+          }
+
+          // Apply user theme preference
+          if (currentUser.theme === "dark") {
+            editor.updateConfig({ paper: "nuit" });
+          } else if (currentUser.theme === "light") {
+            editor.updateConfig({ paper: "bond" });
+          } else {
+            editor.updateConfig({ paper: "velin" });
+          }
+
+          renderProfile(currentUser, meRes.greeting);
+        } else {
+          renderGuestProfile();
+        }
+      } catch (err) {
+        console.warn("Could not check me status:", err);
+        renderGuestProfile();
+      } finally {
+        await loadProjects();
+      }
+    }
+
+    function renderProfile(user, greeting) {
+      if (!sidebarProfilePill) return;
+      const initial = (user.displayName || "W").charAt(0).toUpperCase();
+
+      sidebarProfilePill.innerHTML = `
+        <div class="sidebar_user_info">
+          <div class="sidebar_avatar">${initial}</div>
+          <div class="sidebar_user_details">
+            <span class="sidebar_user_name">${escapeHtml(user.displayName || "Writer")}</span>
+          </div>
+        </div>
+        <button type="button" id="signOutBtn" class="sidebar_signout_btn" title="Sign out" aria-label="Sign out">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M120,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h64a8,8,0,0,1,0,16H48V208h64A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z"></path>
+          </svg>
+        </button>
+      `;
+
+      // Logged in users: clicking StillRoom logo keeps them in home.html
+      document.getElementById("toolbarBrandLogo")?.setAttribute("href", "./home.html");
+      document.getElementById("sidebarBrandLogo")?.setAttribute("href", "./home.html");
+
+      document.getElementById("signOutBtn")?.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        soundEngine.click();
+        try {
+          await ApiClient.logout();
+        } catch (e) {}
+        window.location.href = "./index.html";
+      });
+    }
+
+    function renderGuestProfile() {
+      if (!sidebarProfilePill) return;
+      sidebarProfilePill.innerHTML = `
+        <a href="./login.html" class="sidebar_login_trigger" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 8px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z"></path>
+          </svg>
+          <span>Sign In / Register</span>
+        </a>
+      `;
+      document.getElementById("toolbarBrandLogo")?.setAttribute("href", "./index.html");
+      document.getElementById("sidebarBrandLogo")?.setAttribute("href", "./index.html");
+    }
+
+    async function loadProjects() {
+      try {
+        const res = await ApiClient.getProjects();
+        projects = res.projects || [];
+        folders = res.folders || [];
+      } catch (err) {
+        console.warn("Could not fetch remote projects, using local fallback:", err);
+        projects = [{
+          id: "local_proj_1",
+          title: "New Draft",
+          content: INITIAL_TEXT,
+          folderId: null,
+          customTitle: false,
+          updatedAt: new Date().toISOString(),
+        }];
+        folders = [];
+      }
+
+      if (!projects || projects.length === 0) {
+        projects = [{
+          id: "local_proj_1",
+          title: "New Draft",
+          content: INITIAL_TEXT,
+          folderId: null,
+          customTitle: false,
+          updatedAt: new Date().toISOString(),
+        }];
+      }
+
+      // Also load saved user settings from backend if authenticated
+      if (currentUser) {
+        try {
+          const sRes = await ApiClient.getSettings();
+          if (sRes && sRes.settings) {
+            editor.updateConfig(sRes.settings);
+          }
+        } catch (_) {}
+      }
+
+      // Check URL search params for specific project or adjustLine
+      const urlParams = new URLSearchParams(window.location.search);
+      const requestedId = urlParams.get("project");
+      const shouldAdjustLine = urlParams.get("adjustLine") === "1";
+
+      let current = null;
+      if (requestedId) {
+        current = projects.find(p => p.id === requestedId);
+      }
+      if (!current && projects.length > 0) {
+        current = projects[0];
+      }
+
+      if (current) {
+        if (!current.content || !current.content.trim()) {
+          current.content = INITIAL_TEXT;
+        }
+        selectProject(current.id, false);
+      } else {
+        editor.setText(INITIAL_TEXT);
+      }
+      renderProjectList();
+
+      if (shouldAdjustLine) {
+        urlParams.delete("adjustLine");
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.search = urlParams.toString();
+        window.history.replaceState(null, "", cleanUrl.toString());
+        setTimeout(() => startLineAdjustment(), 150);
+      }
+    }
+
+    function createDraftElement(p) {
+      const item = document.createElement("div");
+      item.className = "sidebar_session_item";
+      item.setAttribute("draggable", "true");
+      item.dataset.projectId = p.id;
+      if (p.id === activeProjectId) {
+        item.classList.add("active");
+      }
+
+      const words = countWords(p.content || "");
+      const dateStr = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      }) : "New";
+
+      item.innerHTML = `
+        <div class="sidebar_session_main">
+          <span class="sidebar_session_title">${escapeHtml(p.title || "New Draft")}</span>
+          <span class="sidebar_session_meta">${words.toLocaleString("en-US")} words &middot; ${dateStr}</span>
+        </div>
+        <div class="sidebar_session_actions">
+          <button type="button" class="sidebar_more_btn" title="Draft options" aria-label="Draft options">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 256 256">
+              <path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM128,72a12,12,0,1,0-12-12A12,12,0,0,0,128,72Zm0,112a12,12,0,1,0,12,12A12,12,0,0,0,128,184Z"></path>
+            </svg>
+          </button>
+        </div>
+      `;
+
+      item.addEventListener("click", (e) => {
+        if (e.target.closest(".sidebar_more_btn")) return;
+        if (p.id !== activeProjectId) {
+          selectProject(p.id, true);
+          if (window.innerWidth < 768) closeSidebar();
+        }
+      });
+
+      const openDraftMenu = (x, y) => {
+        const folderItemsHtml = folders.map(f => `
+          <button type="button" class="sr_context_item" data-action="move-folder" data-folder-id="${escapeHtml(f.id)}">
+            <span>${escapeHtml(f.name)}</span>
+            ${p.folderId === f.id ? "<span>&#10003;</span>" : ""}
+          </button>
+        `).join("");
+
+        const html = `
+          <button type="button" class="sr_context_item" data-action="rename">Rename draft</button>
+          <div class="sr_context_divider"></div>
+          <div class="sr_context_label">Move to Project</div>
+          ${folderItemsHtml}
+          <button type="button" class="sr_context_item" data-action="new-folder-move">+ New Project Folder…</button>
+          ${p.folderId ? `<button type="button" class="sr_context_item" data-action="move-unfiled">Remove from project</button>` : ""}
+          ${projects.length > 1 ? `<div class="sr_context_divider"></div><button type="button" class="sr_context_item danger" data-action="delete">Delete draft</button>` : ""}
+        `;
+
+        showContextMenu(x, y, html, (menu) => {
+          menu.querySelector('[data-action="rename"]')?.addEventListener("click", () => {
+            hideContextMenu();
+            openRenameModal("What is the draft's new name?", p.title || "New Draft", async (newName) => {
+              await renameProject(p.id, newName);
+            });
+          });
+
+          menu.querySelectorAll('[data-action="move-folder"]').forEach(btn => {
+            btn.addEventListener("click", async () => {
+              const fid = btn.dataset.folderId;
+              hideContextMenu();
+              await moveDraftToFolder(p.id, fid);
+            });
+          });
+
+          menu.querySelector('[data-action="new-folder-move"]')?.addEventListener("click", () => {
+            hideContextMenu();
+            openRenameModal("Name your new project folder", "", async (folderName) => {
+              const created = await createNewFolder(folderName);
+              if (created) {
+                await moveDraftToFolder(p.id, created.id);
+              }
+            });
+          });
+
+          menu.querySelector('[data-action="move-unfiled"]')?.addEventListener("click", async () => {
+            hideContextMenu();
+            await moveDraftToFolder(p.id, null);
+          });
+
+          menu.querySelector('[data-action="delete"]')?.addEventListener("click", async () => {
+            hideContextMenu();
+            soundEngine.blocked();
+            if (confirm(`Delete "${p.title}"?`)) {
+              try {
+                await ApiClient.deleteProject(p.id);
+                projects = projects.filter(item => item.id !== p.id);
+                if (activeProjectId === p.id && projects.length > 0) {
+                  selectProject(projects[0].id, true);
+                } else {
+                  renderProjectList();
+                }
+              } catch (err) {
+                alert("Could not delete draft: " + err.message);
+              }
+            }
+          });
+        });
+      };
+
+      // Right-click -> Rename & options
+      item.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openDraftMenu(e.clientX, e.clientY);
+      });
+
+      // Vertical ... click
+      item.querySelector(".sidebar_more_btn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const rect = e.currentTarget.getBoundingClientRect();
+        openDraftMenu(rect.right + 4, rect.top);
+      });
+
+      // Drag & Drop for Draft
+      item.addEventListener("dragstart", (e) => {
+        e.stopPropagation();
+        dragPayload = { type: "draft", id: p.id };
+        item.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", p.id);
+      });
+
+      item.addEventListener("dragend", () => {
+        item.classList.remove("dragging");
+        dragPayload = null;
+        document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+      });
+
+      item.addEventListener("dragover", (e) => {
+        if (!dragPayload || dragPayload.type !== "draft" || dragPayload.id === p.id) return;
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
+      item.addEventListener("drop", async (e) => {
+        if (!dragPayload || dragPayload.type !== "draft" || dragPayload.id === p.id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        await reorderDraftBefore(dragPayload.id, p.id, p.folderId ?? null);
+      });
+
+      return item;
+    }
+
+    function renderProjectList() {
+      if (!sidebarSessionListEl) return;
+      sidebarSessionListEl.innerHTML = "";
+
+      // Render Folders (Projects)
+      folders.forEach(folder => {
+        const group = document.createElement("div");
+        group.className = "sidebar_folder_group";
+        group.setAttribute("draggable", "true");
+        group.dataset.folderId = folder.id;
+        group.dataset.collapsed = folder.isCollapsed ? "true" : "false";
+
+        const folderDrafts = projects.filter(p => p.folderId === folder.id);
+
+        const header = document.createElement("div");
+        header.className = "sidebar_folder_header";
+        header.innerHTML = `
+          <div class="sidebar_folder_left">
+            <svg class="sidebar_folder_chevron" xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 256 256">
+              <path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path>
+            </svg>
+            <span class="sidebar_folder_name">${escapeHtml(folder.name)}</span>
+            <span class="sidebar_folder_count">${folderDrafts.length}</span>
+          </div>
+          <button type="button" class="sidebar_more_btn" title="Project options" aria-label="Project options">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 256 256">
+              <path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM128,72a12,12,0,1,0-12-12A12,12,0,0,0,128,72Zm0,112a12,12,0,1,0,12,12A12,12,0,0,0,128,184Z"></path>
+            </svg>
+          </button>
+        `;
+
+        header.addEventListener("click", async (e) => {
+          if (e.target.closest(".sidebar_more_btn")) return;
+          folder.isCollapsed = !folder.isCollapsed;
+          group.dataset.collapsed = folder.isCollapsed ? "true" : "false";
+          try {
+            await ApiClient.updateFolder(folder.id, { isCollapsed: folder.isCollapsed });
+          } catch (_) {}
+        });
+
+        const openFolderMenu = (x, y) => {
+          const html = `
+            <button type="button" class="sr_context_item" data-action="new-draft-here">+ New Draft Here</button>
+            <button type="button" class="sr_context_item" data-action="rename-folder">Rename Project</button>
+            <div class="sr_context_divider"></div>
+            <button type="button" class="sr_context_item danger" data-action="delete-folder">Delete Project</button>
+          `;
+          showContextMenu(x, y, html, (menu) => {
+            menu.querySelector('[data-action="new-draft-here"]')?.addEventListener("click", async () => {
+              hideContextMenu();
+              folder.isCollapsed = false;
+              await createNewProjectSession(folder.id);
+            });
+            menu.querySelector('[data-action="rename-folder"]')?.addEventListener("click", () => {
+              hideContextMenu();
+              openRenameModal("What is the project's new name?", folder.name, async (newName) => {
+                folder.name = newName;
+                renderProjectList();
+                try { await ApiClient.updateFolder(folder.id, { name: newName }); } catch (_) {}
+              });
+            });
+            menu.querySelector('[data-action="delete-folder"]')?.addEventListener("click", async () => {
+              hideContextMenu();
+              if (confirm(`Delete project folder "${folder.name}"? Drafts inside will be kept.`)) {
+                projects.forEach(p => { if (p.folderId === folder.id) p.folderId = null; });
+                folders = folders.filter(f => f.id !== folder.id);
+                renderProjectList();
+                try { await ApiClient.deleteFolder(folder.id); } catch (_) {}
+              }
+            });
+          });
+        };
+
+        header.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          openFolderMenu(e.clientX, e.clientY);
+        });
+
+        header.querySelector(".sidebar_more_btn")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          openFolderMenu(rect.right + 4, rect.top);
+        });
+
+        // Drag & Drop for Folder (reorder folders OR accept drafts dropped inside)
+        group.addEventListener("dragstart", (e) => {
+          if (dragPayload) return; // Draft inside started dragging
+          dragPayload = { type: "folder", id: folder.id };
+          group.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", folder.id);
+        });
+
+        group.addEventListener("dragend", () => {
+          group.classList.remove("dragging");
+          dragPayload = null;
+          document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+        });
+
+        group.addEventListener("dragover", (e) => {
+          if (!dragPayload) return;
+          if (dragPayload.type === "folder" && dragPayload.id === folder.id) return;
+          e.preventDefault();
+          group.classList.add("drag-over");
+        });
+
+        group.addEventListener("dragleave", () => {
+          group.classList.remove("drag-over");
+        });
+
+        group.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          group.classList.remove("drag-over");
+          if (!dragPayload) return;
+          if (dragPayload.type === "folder" && dragPayload.id !== folder.id) {
+            await reorderFolderBefore(dragPayload.id, folder.id);
+          } else if (dragPayload.type === "draft") {
+            await moveDraftToFolder(dragPayload.id, folder.id);
+          }
+        });
+
+        const itemsWrap = document.createElement("div");
+        itemsWrap.className = "sidebar_folder_items";
+        folderDrafts.forEach(p => {
+          itemsWrap.appendChild(createDraftElement(p));
+        });
+
+        group.appendChild(header);
+        group.appendChild(itemsWrap);
+        sidebarSessionListEl.appendChild(group);
+      });
+
+      // Render Unfiled Drafts
+      const unfiledWrap = document.createElement("div");
+      unfiledWrap.className = "sidebar_unfiled_zone";
+      const unfiledDrafts = projects.filter(p => !p.folderId);
+      unfiledDrafts.forEach(p => {
+        unfiledWrap.appendChild(createDraftElement(p));
+      });
+
+      unfiledWrap.addEventListener("dragover", (e) => {
+        if (dragPayload && dragPayload.type === "draft") {
+          e.preventDefault();
+          unfiledWrap.classList.add("drag-over");
+        }
+      });
+      unfiledWrap.addEventListener("dragleave", () => {
+        unfiledWrap.classList.remove("drag-over");
+      });
+      unfiledWrap.addEventListener("drop", async (e) => {
+        if (dragPayload && dragPayload.type === "draft") {
+          e.preventDefault();
+          unfiledWrap.classList.remove("drag-over");
+          await moveDraftToFolder(dragPayload.id, null);
+        }
+      });
+
+      sidebarSessionListEl.appendChild(unfiledWrap);
+    }
+
+    async function renameProject(projectId, newName) {
+      const p = projects.find(item => item.id === projectId);
+      if (!p) return;
+      p.title = newName;
+      p.customTitle = true;
+      renderProjectList();
+      if (projectId === activeProjectId) {
+        document.title = `${newName} — stillroom.`;
+      }
+      try {
+        await ApiClient.updateProject(projectId, { title: newName, customTitle: true });
+      } catch (_) {}
+    }
+
+    async function moveDraftToFolder(projectId, folderId) {
+      const p = projects.find(item => item.id === projectId);
+      if (!p) return;
+      p.folderId = folderId || null;
+      if (folderId) {
+        const f = folders.find(item => item.id === folderId);
+        if (f) f.isCollapsed = false;
+      }
+      renderProjectList();
+      try {
+        await ApiClient.updateProject(projectId, { folderId: p.folderId });
+      } catch (_) {}
+    }
+
+    async function reorderDraftBefore(draggedId, targetId, targetFolderId) {
+      const fromIdx = projects.findIndex(p => p.id === draggedId);
+      if (fromIdx === -1) return;
+      const [moved] = projects.splice(fromIdx, 1);
+      moved.folderId = targetFolderId;
+      const toIdx = projects.findIndex(p => p.id === targetId);
+      if (toIdx === -1) {
+        projects.push(moved);
+      } else {
+        projects.splice(toIdx, 0, moved);
+      }
+      renderProjectList();
+      try {
+        await ApiClient.reorderProjects(projects.map(p => ({ id: p.id, folderId: p.folderId ?? null })));
+      } catch (_) {}
+    }
+
+    async function reorderFolderBefore(draggedId, targetId) {
+      const fromIdx = folders.findIndex(f => f.id === draggedId);
+      if (fromIdx === -1) return;
+      const [moved] = folders.splice(fromIdx, 1);
+      const toIdx = folders.findIndex(f => f.id === targetId);
+      if (toIdx === -1) {
+        folders.push(moved);
+      } else {
+        folders.splice(toIdx, 0, moved);
+      }
+      renderProjectList();
+      try {
+        await ApiClient.reorderFolders(folders.map(f => f.id));
+      } catch (_) {}
+    }
+
+    async function createNewFolder(name) {
+      try {
+        const res = await ApiClient.createFolder(name);
+        if (res && res.folder) {
+          folders.push(res.folder);
+          renderProjectList();
+          return res.folder;
+        }
+      } catch (err) {
+        const localFolder = { id: "fld_" + Date.now().toString(36), name, isCollapsed: false };
+        folders.push(localFolder);
+        renderProjectList();
+        return localFolder;
+      }
+      return null;
+    }
+
+    function selectProject(projectId, playSound = true) {
+      const p = projects.find(item => item.id === projectId);
+      if (!p) return;
+
+      activeProjectId = projectId;
+      if (playSound) {
+        soundEngine.carriageReturn();
+      }
+
+      // Update URL query string
+      const url = new URL(window.location.href);
+      url.searchParams.set("project", projectId);
+      window.history.replaceState(null, "", url.toString());
+
+      const textToShow = (p.content && p.content.trim()) ? p.content : INITIAL_TEXT;
+      editor.setText(textToShow);
+      renderProjectList();
+      editor.textEl.focus({ preventScroll: true });
+    }
+
+    async function createNewProjectSession(folderId = null) {
+      try {
+        const res = await ApiClient.createProject("New Draft", INITIAL_TEXT, folderId);
+        if (res && res.project) {
+          projects.unshift(res.project);
+          selectProject(res.project.id, true);
+        }
+      } catch (err) {
+        const localId = "proj_" + Date.now().toString(36);
+        const newP = {
+          id: localId,
+          title: "New Draft",
+          content: INITIAL_TEXT,
+          folderId: folderId || null,
+          customTitle: false,
+          updatedAt: new Date().toISOString(),
+        };
+        projects.unshift(newP);
+        selectProject(localId, true);
+      }
+    }
+
+    // 8. Input Diff Tracking & Auto-Save
+    function handleEditorInput(prevText, newText) {
+      const prevWords = countWords(prevText);
+      const newWords = countWords(newText);
+      const diff = newWords - prevWords;
+
+      if (diff > 0) {
+        pendingAdded += diff;
+      } else if (diff < 0) {
+        pendingDeleted += Math.abs(diff);
+      }
+
+      lastActivityTime = Date.now();
+      setSaveState("saving");
+
+      // Update local project model
+      const p = projects.find(item => item.id === activeProjectId);
+      if (p) {
+        p.content = newText;
+        if (!p.customTitle) {
+          const trimmed = (newText || "").trim();
+          const initTrimmed = INITIAL_TEXT.trim();
+          if (!trimmed || trimmed === initTrimmed) {
+            p.title = "New Draft";
+          } else {
+            p.title = getPageTitle(newText);
+          }
+        }
+        p.updatedAt = new Date().toISOString();
+        renderProjectList();
+      }
+
+      // Debounce saving to backend
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(flushSave, 800);
+    }
+
+    async function flushSave() {
+      if (!activeProjectId) return;
+      const p = projects.find(item => item.id === activeProjectId);
+      if (!p) return;
+
+      const toAdd = pendingAdded;
+      const toDel = pendingDeleted;
+      const secs = activeSeconds;
+
+      pendingAdded = 0;
+      pendingDeleted = 0;
+      activeSeconds = 0;
+
+      try {
+        await ApiClient.updateProject(activeProjectId, {
+          title: p.title,
+          content: p.content,
+        });
+
+        if (toAdd > 0 || toDel > 0 || secs > 0) {
+          await ApiClient.trackStats(activeProjectId, toAdd, toDel, secs);
+        }
+
+        setSaveState("saved-cloud");
+      } catch (err) {
+        console.warn("Could not save to server, saving locally:", err);
+        setSaveState("saved-local");
+      }
+    }
+
+    // Track active typing time (1-second tick when typing is active)
+    activeTimerInterval = setInterval(() => {
+      const now = Date.now();
+      if (now - lastActivityTime < 3000) {
+        activeSeconds += 1;
+      }
+    }, 1000);
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Auto-wake audio on first user input or interaction
+    const wakeAudio = async () => {
+      if (editor.config.sound) {
+        await soundEngine.wake();
+      }
+    };
+    window.addEventListener("keydown", wakeAudio, { once: true });
+    window.addEventListener("pointerdown", wakeAudio, { once: true });
+
+    // Start application
+    initUserAndProjects();
+  </script>
+</body>
+</html>

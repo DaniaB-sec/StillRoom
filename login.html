@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#1d1815"/>
+  <title>Sign in — stillroom.</title>
+  <link rel="icon" href="./favicon.svg"/>
+  <link rel="stylesheet" href="./css/style.css"/>
+  <style>
+    :root {
+      --sr-bg: #1d1815;
+      --sr-card: #27201c;
+      --sr-border: rgba(184, 138, 104, 0.22);
+      --sr-cta: #b46a47;
+      --sr-cta-hover: #c67852;
+      --sr-ivory: #f3ece2;
+      --sr-latte: #bfaea1;
+      --sr-muted: #8e7f74;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: var(--sr-bg);
+      color: var(--sr-ivory);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+      position: relative;
+      padding: 24px;
+    }
+
+    .sr_vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 120% 90% at 50% 40%, rgba(180, 106, 71, 0.08) 0%, rgba(20, 16, 13, 0.75) 70%, rgba(10, 8, 6, 0.95) 100%);
+      z-index: 1;
+    }
+
+    .sr_glow {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 1000px;
+      height: 600px;
+      margin-left: -500px;
+      margin-top: -300px;
+      pointer-events: none;
+      background: radial-gradient(ellipse 50% 60% at 50% 50%, rgba(245, 180, 130, 0.1) 0%, transparent 70%);
+      z-index: 1;
+    }
+
+    .sr_auth_wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      margin: auto;
+    }
+
+    .sr_auth_card {
+      background: var(--sr-card);
+      border: 1px solid var(--sr-border);
+      border-radius: 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+      padding: 40px 34px 34px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sr_brand_row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .sr_brand_logo {
+      font-family: var(--font-courier), monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--sr-ivory);
+      text-decoration: none;
+      letter-spacing: -0.5px;
+    }
+
+    .sr_brand_logo:hover {
+      opacity: 0.85;
+    }
+
+    .sr_auth_title {
+      font-family: var(--font-serif), Georgia, serif;
+      font-size: 26px;
+      font-weight: 400;
+      color: var(--sr-ivory);
+      margin: 0 0 8px;
+    }
+
+    .sr_auth_sub {
+      font-size: 14px;
+      color: var(--sr-latte);
+      margin: 0 0 24px;
+      line-height: 1.5;
+    }
+
+    .sr_auth_form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sr_field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .sr_field label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--sr-latte);
+    }
+
+    .sr_field input {
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(184, 138, 104, 0.3);
+      background: rgba(18, 14, 12, 0.65);
+      color: var(--sr-ivory);
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .sr_field input:focus {
+      border-color: var(--sr-cta);
+      background: rgba(18, 14, 12, 0.85);
+    }
+
+    .sr_submit_btn {
+      margin-top: 8px;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--sr-cta);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(180, 106, 71, 0.4);
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .sr_submit_btn:hover {
+      background: var(--sr-cta-hover);
+      transform: translateY(-1px);
+    }
+
+    .sr_submit_btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+      transform: none;
+    }
+
+    .sr_error {
+      background: rgba(180, 60, 40, 0.15);
+      border: 1px solid rgba(180, 60, 40, 0.4);
+      color: #f7a898;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .sr_error[data-show="true"] {
+      display: block;
+    }
+
+    .sr_footer_prompt {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(184, 138, 104, 0.15);
+      font-size: 14px;
+      color: var(--sr-muted);
+      text-align: center;
+    }
+
+    .sr_footer_prompt a {
+      color: var(--sr-ivory);
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .sr_back_link {
+      display: inline-block;
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--sr-latte);
+      text-decoration: none;
+      text-align: center;
+      width: 100%;
+      transition: color 0.15s ease;
+    }
+
+    .sr_back_link:hover {
+      color: var(--sr-ivory);
+    }
+  </style>
+</head>
+<body>
+  <div class="sr_vignette"></div>
+  <div class="sr_glow"></div>
+
+  <div class="sr_auth_wrap">
+    <div class="sr_auth_card">
+      <div class="sr_brand_row">
+        <a href="./index.html" id="authLogo" class="sr_brand_logo">stillroom.</a>
+      </div>
+
+      <h1 class="sr_auth_title">Welcome back.</h1>
+      <p class="sr_auth_sub">Sit down by the lamp and resume your story.</p>
+
+      <div id="errorMessage" class="sr_error"></div>
+
+      <form id="loginForm" class="sr_auth_form">
+        <div class="sr_field">
+          <label for="emailInput">Email Address</label>
+          <input type="email" id="emailInput" required autocomplete="email" placeholder="writer@example.com" autofocus/>
+        </div>
+        <div class="sr_field">
+          <label for="passwordInput">Password</label>
+          <input type="password" id="passwordInput" required autocomplete="current-password" placeholder="••••••••"/>
+        </div>
+        <button type="submit" id="submitBtn" class="sr_submit_btn">Enter Your Room &#8599;</button>
+      </form>
+
+      <div class="sr_footer_prompt">
+        Don't have an account yet? <a href="./signup.html">Come inside.</a>
+      </div>
+    </div>
+
+    <a href="./index.html" class="sr_back_link">&larr; Back to stillroom.</a>
+  </div>
+
+  <script type="module">
+    import { ApiClient } from "./js/api.js?v=4";
+    import { TypewriterSoundEngine } from "./js/sound.js?v=4";
+
+    const sound = new TypewriterSoundEngine();
+    const form = document.getElementById("loginForm");
+    const errorBox = document.getElementById("errorMessage");
+    const submitBtn = document.getElementById("submitBtn");
+
+    // Dynamic brand logo target
+    ApiClient.getMe().then(res => {
+      if (res && res.authenticated) {
+        document.getElementById("authLogo")?.setAttribute("href", "./home.html");
+      }
+    }).catch(() => {});
+
+    // Key strike sounds
+    document.querySelectorAll("input").forEach(input => {
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" || e.key === "Delete") {
+          sound.erase();
+        } else if (e.key === " ") {
+          sound.space();
+        } else if (e.key.length === 1) {
+          sound.key();
+        }
+      });
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      sound.click();
+      errorBox.setAttribute("data-show", "false");
+
+      const email = document.getElementById("emailInput").value;
+      const password = document.getElementById("passwordInput").value;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Entering room…";
+
+      try {
+        await ApiClient.login(email, password);
+        sound.carriageReturn();
+        window.location.href = "./home.html";
+      } catch (err) {
+        sound.blocked();
+        errorBox.textContent = err.message;
+        errorBox.setAttribute("data-show", "true");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Enter Your Room \u2197";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+typewrite.db
+.DS_Store

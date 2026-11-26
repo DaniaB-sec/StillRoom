@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#1d1815"/>
+  <title>Writing Ledger — stillroom.</title>
+  <link rel="icon" href="./favicon.svg"/>
+  <link rel="stylesheet" href="./css/style.css"/>
+  <style>
+    :root {
+      --sr-bg: #1d1815;
+      --sr-surface: #26201c;
+      --sr-surface-soft: #2e2621;
+      --sr-border: rgba(184, 138, 104, 0.2);
+      --sr-border-light: rgba(184, 138, 104, 0.1);
+      --sr-cta: #b46a47;
+      --sr-cta-hover: #c67852;
+      --sr-ivory: #f3ece2;
+      --sr-latte: #bfaea1;
+      --sr-muted: #8e7f74;
+      --sr-tan: #b88a68;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: var(--sr-bg);
+      color: var(--sr-ivory);
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+      position: relative;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .sr_vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 120% 90% at 50% 30%, rgba(180, 106, 71, 0.08) 0%, rgba(20, 16, 13, 0.7) 70%, rgba(10, 8, 6, 0.95) 100%);
+      z-index: 1;
+    }
+
+    .sr_hearth_glow {
+      position: fixed;
+      top: 10%;
+      left: 50%;
+      width: 1300px;
+      height: 700px;
+      margin-left: -650px;
+      pointer-events: none;
+      background: radial-gradient(ellipse 50% 60% at 50% 40%, rgba(245, 180, 130, 0.1) 0%, transparent 80%);
+      z-index: 1;
+    }
+
+    /* Top Navigation */
+    .sr_navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(29, 24, 21, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--sr-border);
+      padding: 16px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .sr_brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sr_logo {
+      font-family: var(--font-courier), monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--sr-ivory);
+      letter-spacing: -0.5px;
+      text-decoration: none;
+    }
+
+    .sr_brand_sub {
+      font-size: 13px;
+      color: var(--sr-muted);
+    }
+
+    .sr_back_btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 20px;
+      border-radius: 999px;
+      background: var(--sr-cta);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 4px 14px rgba(180, 106, 71, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .sr_back_btn:hover {
+      background: var(--sr-cta-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Main Smooth Ledger Stream */
+    .sr_ledger {
+      position: relative;
+      z-index: 10;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 24px 100px;
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    /* Section 1: Flowing Greeting */
+    .sr_greeting_section {
+      text-align: left;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--sr-border);
+    }
+
+    .sr_greeting_title {
+      font-family: var(--font-serif), Georgia, serif;
+      font-size: clamp(30px, 5vw, 42px);
+      font-weight: 400;
+      color: var(--sr-ivory);
+      margin: 0 0 10px;
+      line-height: 1.2;
+    }
+
+    .sr_greeting_sub {
+      font-size: 16px;
+      color: var(--sr-latte);
+      margin: 0;
+      font-weight: 300;
+      line-height: 1.6;
+    }
+
+    /* Section 2: Smooth Progress Ribbon (Fluid, No Rigid Boxes) */
+    .sr_progress_ribbon {
+      background: rgba(38, 32, 28, 0.7);
+      border: 1px solid var(--sr-border);
+      border-radius: 20px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .sr_ribbon_header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .sr_ribbon_title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--sr-tan);
+      margin: 0;
+    }
+
+    .sr_goal_edit_btn {
+      background: none;
+      border: none;
+      color: var(--sr-tan);
+      font-size: 13px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+      font-family: inherit;
+    }
+
+    .sr_goal_edit_btn:hover {
+      color: var(--sr-ivory);
+    }
+
+    .sr_metrics_flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 20px 16px;
+    }
+
+    .sr_metric_item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sr_metric_label {
+      font-size: 12px;
+      color: var(--sr-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .sr_metric_val {
+      font-family: var(--font-courier), monospace;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--sr-ivory);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr_metric_footer {
+      font-size: 12px;
+      color: var(--sr-latte);
+      opacity: 0.8;
+    }
+
+    /* Goal Meter Bar */
+    .sr_goal_track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .sr_goal_fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--sr-cta);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* Section 3: Manuscripts & Drafts Flow */
+    .sr_drafts_section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .sr_drafts_head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .sr_drafts_title {
+      font-family: var(--font-serif), Georgia, serif;
+      font-size: 24px;
+      font-weight: 400;
+      color: var(--sr-ivory);
+      margin: 0;
+    }
+
+    .sr_new_btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--sr-border);
+      color: var(--sr-ivory);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .sr_new_btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(243, 236, 226, 0.4);
+    }
+
+    .sr_drafts_list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sr_draft_row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-radius: 14px;
+      background: rgba(38, 32, 28, 0.5);
+      border: 1px solid var(--sr-border-light);
+      transition: all 0.2s ease;
+      cursor: pointer;
+      gap: 16px;
+    }
+
+    .sr_draft_row:hover {
+      background: rgba(38, 32, 28, 0.85);
+      border-color: var(--sr-border);
+      transform: translateX(2px);
+    }
+
+    .sr_draft_info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .sr_draft_title {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--sr-ivory);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sr_draft_meta {
+      font-size: 13px;
+      color: var(--sr-muted);
+    }
+
+    .sr_draft_actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .sr_open_btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid var(--sr-border);
+      color: var(--sr-latte);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .sr_open_btn:hover {
+      background: var(--sr-cta);
+      border-color: var(--sr-cta);
+      color: #fff;
+    }
+
+    .sr_del_btn {
+      background: transparent;
+      border: none;
+      color: var(--sr-muted);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease;
+    }
+
+    .sr_del_btn:hover {
+      color: #f7a898;
+    }
+
+    .sr_drag_grip {
+      color: var(--sr-muted);
+      opacity: 0.45;
+      cursor: grab;
+      display: inline-flex;
+      align-items: center;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+    .sr_draft_row:hover .sr_drag_grip {
+      opacity: 0.9;
+    }
+    .sr_draft_row.dragging {
+      opacity: 0.45;
+    }
+    .sr_draft_row.drag-over {
+      border-color: var(--sr-cta);
+      background: rgba(180, 106, 71, 0.14);
+    }
+
+    /* History Controls */
+    .sr_ribbon_actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .sr_history_bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+    }
+    .sr_history_bar[data-open="true"] {
+      display: flex;
+    }
+    .sr_date_input {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--sr-border);
+      background: rgba(18, 14, 12, 0.7);
+      color: var(--sr-ivory);
+      font-family: inherit;
+      font-size: 13px;
+      color-scheme: dark;
+      outline: none;
+    }
+    .sr_history_pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--sr-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--sr-latte);
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .sr_history_pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--sr-ivory);
+    }
+
+    /* Activity Circles Section */
+    .sr_activity_section {
+      background: rgba(38, 32, 28, 0.65);
+      border: 1px solid var(--sr-border);
+      border-radius: 20px;
+      padding: 26px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .sr_activity_head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .sr_activity_title {
+      font-family: var(--font-serif), Georgia, serif;
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--sr-ivory);
+      margin: 0;
+    }
+    .sr_activity_sub {
+      font-size: 13px;
+      color: var(--sr-muted);
+      margin: 2px 0 0;
+    }
+    .sr_activity_grid_wrap {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .sr_activity_grid {
+      display: grid;
+      grid-template-rows: repeat(7, 14px);
+      grid-auto-flow: column;
+      grid-auto-columns: 14px;
+      gap: 6px;
+      width: max-content;
+      margin: 0 auto;
+    }
+    .sr_activity_circle {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .sr_activity_circle:hover {
+      transform: scale(1.25);
+      box-shadow: 0 0 0 2px rgba(243, 236, 226, 0.45);
+    }
+    .sr_activity_circle[data-selected="true"] {
+      box-shadow: 0 0 0 2px var(--sr-ivory);
+    }
+    .sr_activity_circle[data-level="0"] { background: #e8dccb; }
+    .sr_activity_circle[data-level="1"] { background: #c48f82; }
+    .sr_activity_circle[data-level="2"] { background: #944e46; }
+    .sr_activity_circle[data-level="3"] { background: #662e2c; }
+    .sr_activity_circle[data-level="4"] { background: #3d1b1c; }
+
+    .sr_activity_legend {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--sr-muted);
+    }
+    .sr_activity_legend .sr_activity_circle {
+      width: 11px;
+      height: 11px;
+      cursor: default;
+    }
+    .sr_activity_legend .sr_activity_circle:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Dashboard Navbar Actions & Settings Drawer */
+    .sr_nav_right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sr_icon_btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--sr-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--sr-ivory);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sr_icon_btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .sr_dash_settings_drawer {
+      display: none;
+    }
+    .sr_dash_settings_drawer[data-open="true"] {
+      display: flex;
+    }
+    .sr_dash_settings_input {
+      width: 110px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-raised);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      text-align: right;
+    }
+    .sr_dash_action_btn {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-raised);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .sr_dash_action_btn:hover {
+      border-color: var(--ink);
+      background: var(--bg);
+    }
+
+    /* Modal for Goal Setting */
+    .sr_modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(12, 10, 8, 0.7);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .sr_modal[data-open="true"] {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sr_modal_card {
+      background: var(--sr-surface);
+      border: 1px solid var(--sr-border);
+      border-radius: 20px;
+      padding: 32px 30px;
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .sr_modal_title {
+      font-family: var(--font-serif), Georgia, serif;
+      font-size: 22px;
+      margin: 0;
+      color: var(--sr-ivory);
+    }
+
+    .sr_modal_input {
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--sr-border);
+      background: rgba(18, 14, 12, 0.8);
+      color: var(--sr-ivory);
+      font-family: inherit;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .sr_modal_actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .sr_modal_cancel {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid var(--sr-border);
+      color: var(--sr-latte);
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .sr_modal_save {
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: var(--sr-cta);
+      color: #fff;
+      border: none;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="sr_vignette"></div>
+  <div class="sr_hearth_glow"></div>
+
+  <!-- Header -->
+  <header class="sr_navbar">
+    <div class="sr_brand">
+      <a href="./home.html" id="dashLogo" class="sr_logo">stillroom.</a>
+      <span class="sr_brand_sub">&middot; Writing Ledger</span>
+    </div>
+    <div class="sr_nav_right">
+      <button type="button" id="dashSettingsBtn" class="sr_icon_btn" title="Settings" aria-label="Settings">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
+          <path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"></path>
+        </svg>
+      </button>
+      <a href="./home.html" class="sr_back_btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 256 256">
+          <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
+        </svg>
+        <span>Open Typewriter</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Smooth Ledger Stream -->
+  <main class="sr_ledger">
+    <!-- Section 1: Greeting (NO Nickname Tag) -->
+    <section class="sr_greeting_section">
+      <h1 id="heroTitle" class="sr_greeting_title">Welcome back to your room.</h1>
+      <p id="heroSub" class="sr_greeting_sub">Your quiet sanctuary &middot; Every keystroke etched in ink.</p>
+    </section>
+
+    <!-- Section 2: Smooth Metrics Ribbon -->
+    <section class="sr_progress_ribbon">
+      <div class="sr_ribbon_header">
+        <h2 id="rhythmTitle" class="sr_ribbon_title">Today's Writing Rhythm</h2>
+        <div class="sr_ribbon_actions">
+          <button type="button" id="historyToggleBtn" class="sr_goal_edit_btn">History</button>
+          <button type="button" id="editGoalBtn" class="sr_goal_edit_btn">Edit Target</button>
+        </div>
+      </div>
+
+      <div id="historyBar" class="sr_history_bar" data-open="false">
+        <input type="date" id="historyDateInput" class="sr_date_input"/>
+        <button type="button" id="historyBackTodayBtn" class="sr_history_pill" style="display: none;">Back to Today</button>
+        <div id="historyQuickDates" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
+      </div>
+
+      <div class="sr_metrics_flow">
+        <div class="sr_metric_item">
+          <span class="sr_metric_label">Active Time</span>
+          <span id="statTotalTime" class="sr_metric_val">0m</span>
+          <span id="statTodayTime" class="sr_metric_footer">0m today</span>
+        </div>
+
+        <div class="sr_metric_item">
+          <span class="sr_metric_label">Words Added</span>
+          <span id="statWordsAdded" class="sr_metric_val">0</span>
+          <span id="statTodayAdded" class="sr_metric_footer">+0 today</span>
+        </div>
+
+        <div id="metricDeletedWrap" class="sr_metric_item">
+          <span class="sr_metric_label">Words Deleted</span>
+          <span id="statWordsDeleted" class="sr_metric_val">0</span>
+          <span id="statTodayDeleted" class="sr_metric_footer">0 refined</span>
+        </div>
+
+        <div class="sr_metric_item">
+          <span class="sr_metric_label">Total Net Words</span>
+          <span id="statNetWords" class="sr_metric_val">0</span>
+          <span id="statProjectCount" class="sr_metric_footer">Across 0 drafts</span>
+        </div>
+
+        <div class="sr_metric_item">
+          <span class="sr_metric_label">Daily Streak</span>
+          <span id="statStreak" class="sr_metric_val">1 day</span>
+          <span class="sr_metric_footer">Flame is lit</span>
+        </div>
+      </div>
+
+      <!-- Daily Goal Progress -->
+      <div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--sr-latte);">
+          <span>Daily Goal: <strong id="statGoalText" style="color: var(--sr-ivory);">0 / 500</strong></span>
+          <span id="statGoalPercent">0%</span>
+        </div>
+        <div class="sr_goal_track">
+          <div id="goalMeterFill" class="sr_goal_fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Manuscripts & Drafts -->
+    <section class="sr_drafts_section">
+      <div class="sr_drafts_head">
+        <h2 class="sr_drafts_title">Your Manuscripts &amp; Sessions</h2>
+        <button type="button" id="newDraftBtn" class="sr_new_btn">+ New Session</button>
+      </div>
+
+      <div id="draftsList" class="sr_drafts_list">
+        <div style="text-align: center; padding: 32px; color: var(--sr-muted);">Loading your manuscripts…</div>
+      </div>
+    </section>
+
+    <!-- Section 4: Activity Circles (Cream -> Maroon-Pink -> Deep Dark) -->
+    <section id="activitySection" class="sr_activity_section">
+      <div class="sr_activity_head">
+        <div>
+          <h2 class="sr_activity_title">Activity</h2>
+          <p class="sr_activity_sub">Click any circle to inspect that day's writing rhythm.</p>
+        </div>
+        <div class="sr_activity_legend">
+          <span>Less</span>
+          <span class="sr_activity_circle" data-level="0" title="0 words"></span>
+          <span class="sr_activity_circle" data-level="1" title="Light session"></span>
+          <span class="sr_activity_circle" data-level="2" title="Steady session"></span>
+          <span class="sr_activity_circle" data-level="3" title="Deep session"></span>
+          <span class="sr_activity_circle" data-level="4" title="Goal reached"></span>
+          <span>More</span>
+        </div>
+      </div>
+
+      <div class="sr_activity_grid_wrap">
+        <div id="activityGrid" class="sr_activity_grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dashboard Settings Drawer -->
+  <aside id="dashSettingsDrawer" class="settings_sheet__Xd2JC sr_dash_settings_drawer" aria-label="Settings" tabindex="-1" data-open="false">
+    <div class="settings_head__YCLlM">
+      <h2 class="settings_title__3KssT">Settings</h2>
+      <button type="button" id="dashSettingsCloseBtn" class="settings_close__RcLqV" aria-label="Close settings">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
+          <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="settings_tabs__kq2_6" aria-label="Settings sections">
+      <button type="button" class="settings_tab__Ixb9Q" data-tab="page" aria-current="page">Page</button>
+      <button type="button" class="settings_tab__Ixb9Q" data-tab="lamp">Lamp</button>
+      <button type="button" class="settings_tab__Ixb9Q" data-tab="sound">Sound</button>
+      <button type="button" class="settings_tab__Ixb9Q" data-tab="writing">Writing</button>
+      <button type="button" class="settings_tab__Ixb9Q" data-tab="dashboard">Dashboard</button>
+    </nav>
+
+    <div class="settings_content__0yS8N">
+      <!-- Page -->
+      <div class="settings_card__QDbKI" data-dash-panel="page">
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Paper</span><small>Sheet colour under the lamp.</small></div>
+          <div class="settings_control__W0laj"><span class="settings_select__rhJnE"><select id="dSettingPaper"></select></span></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Typeface</span><small>Mechanical typewriter fonts.</small></div>
+          <div class="settings_control__W0laj"><span class="settings_select__rhJnE"><select id="dSettingFont"></select></span></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Machine</span><small>Weight and acoustics of key strikes.</small></div>
+          <div class="settings_control__W0laj"><span class="settings_select__rhJnE"><select id="dSettingMachine"></select></span></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Typewriter Line</span><small>Adjust line height in the typewriter room.</small></div>
+          <div class="settings_control__W0laj"><button type="button" id="dAdjustLineBtn" class="sr_dash_action_btn">Adjust line</button></div>
+        </div>
+      </div>
+
+      <!-- Lamp -->
+      <div class="settings_card__QDbKI" data-dash-panel="lamp" style="display:none;">
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Warmth</span><small>Cool daylight to warm desk lamp.</small></div>
+          <div class="settings_control__W0laj"><input type="range" min="0" max="100" id="dSettingWarmth" class="settings_slider__Gvnf0"/></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Brightness</span><small>How strongly the lamp lights the line.</small></div>
+          <div class="settings_control__W0laj"><input type="range" min="0" max="100" id="dSettingIntensity" class="settings_slider__Gvnf0"/></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Halo</span><small>How wide the light beam spreads.</small></div>
+          <div class="settings_control__W0laj"><input type="range" min="0" max="100" id="dSettingHalo" class="settings_slider__Gvnf0"/></div>
+        </div>
+      </div>
+
+      <!-- Sound -->
+      <div class="settings_card__QDbKI" data-dash-panel="sound" style="display:none;">
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Master Sound</span><small>Turn all sounds on or off.</small></div>
+          <div class="settings_control__W0laj"><button type="button" role="switch" id="dSettingSound" class="settings_switch__bNsAN" aria-checked="true"><span></span></button></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Typewriter Volume</span><small>Key strikes and mechanical clacks.</small></div>
+          <div class="settings_control__W0laj"><input type="range" min="0" max="100" id="dSettingKeyVolume" class="settings_slider__Gvnf0"/></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Ambience Volume</span><small>Fireplace, rain, and nature loops.</small></div>
+          <div class="settings_control__W0laj"><input type="range" min="0" max="100" id="dSettingAmbienceVolume" class="settings_slider__Gvnf0"/></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Ambience</span><small>Cozy background loops.</small></div>
+          <div class="settings_control__W0laj"><span class="settings_select__rhJnE"><select id="dSettingAmbience"></select></span></div>
+        </div>
+      </div>
+
+      <!-- Writing -->
+      <div class="settings_card__QDbKI" data-dash-panel="writing" style="display:none;">
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Forward only</span><small>No deleting, cursor only advances.</small></div>
+          <div class="settings_control__W0laj"><button type="button" role="switch" id="dSettingForwardOnly" class="settings_switch__bNsAN" aria-checked="false"><span></span></button></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Spell check</span><small>Underlines spelling mistakes.</small></div>
+          <div class="settings_control__W0laj"><button type="button" role="switch" id="dSettingSpellcheck" class="settings_switch__bNsAN" aria-checked="false"><span></span></button></div>
+        </div>
+      </div>
+
+      <!-- Dashboard (Advanced) -->
+      <div class="settings_card__QDbKI" data-dash-panel="dashboard" style="display:none;">
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Daily Word Goal</span><small>Target words per day.</small></div>
+          <div class="settings_control__W0laj"><input type="number" min="50" max="20000" step="50" id="dSettingDailyGoal" class="sr_dash_settings_input"/></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Weekly Word Goal</span><small>Target words per week.</small></div>
+          <div class="settings_control__W0laj"><input type="number" min="100" max="100000" step="100" id="dSettingWeeklyGoal" class="sr_dash_settings_input"/></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Show Words Deleted</span><small>Display revision count in Writing Rhythm.</small></div>
+          <div class="settings_control__W0laj"><button type="button" role="switch" id="dSettingShowDeleted" class="settings_switch__bNsAN" aria-checked="true"><span></span></button></div>
+        </div>
+        <div class="settings_row__VtviJ">
+          <div class="settings_label____UlL"><span>Show Activity Circles</span><small>Display the daily activity heatmap.</small></div>
+          <div class="settings_control__W0laj"><button type="button" role="switch" id="dSettingShowActivity" class="settings_switch__bNsAN" aria-checked="true"><span></span></button></div>
+        </div>
+      </div>
+
+      <p class="settings_version__hdoLv">stillroom. v1.0 &middot; Changes sync to your room.</p>
+    </div>
+  </aside>
+
+  <!-- Edit Goal Modal -->
+  <div id="goalModal" class="sr_modal" data-open="false">
+    <div class="sr_modal_card">
+      <h3 class="sr_modal_title">Set Daily Word Target</h3>
+      <p style="font-size: 13px; color: var(--sr-latte); margin: 0;">How many words would you like to aim for each day?</p>
+      <input type="number" id="goalInput" class="sr_modal_input" min="50" max="20000" step="50" value="500"/>
+      <div class="sr_modal_actions">
+        <button type="button" id="cancelGoalBtn" class="sr_modal_cancel">Cancel</button>
+        <button type="button" id="saveGoalBtn" class="sr_modal_save">Save Target</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { ApiClient } from "./js/api.js?v=5";
+    import { countWords, DEFAULT_CONFIG, PAPERS, FONTS, MACHINES, AMBIENCES } from "./js/config.js?v=5";
+
+    let currentUser = null;
+    let dashboardData = null;
+    let selectedDate = null;
+    let dashProjects = [];
+    let draggedDraftId = null;
+
+    // Load local settings
+    let userConfig = { ...DEFAULT_CONFIG };
+    try {
+      const saved = localStorage.getItem("typelo:page");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.settings) {
+          userConfig = { ...userConfig, ...parsed.settings };
+        }
+      }
+    } catch (_) {}
+
+    const heroTitle = document.getElementById("heroTitle");
+    const rhythmTitle = document.getElementById("rhythmTitle");
+    const statTotalTime = document.getElementById("statTotalTime");
+    const statTodayTime = document.getElementById("statTodayTime");
+    const statWordsAdded = document.getElementById("statWordsAdded");
+    const statTodayAdded = document.getElementById("statTodayAdded");
+    const statWordsDeleted = document.getElementById("statWordsDeleted");
+    const statTodayDeleted = document.getElementById("statTodayDeleted");
+    const metricDeletedWrap = document.getElementById("metricDeletedWrap");
+    const statNetWords = document.getElementById("statNetWords");
+    const statProjectCount = document.getElementById("statProjectCount");
+    const statGoalText = document.getElementById("statGoalText");
+    const statGoalPercent = document.getElementById("statGoalPercent");
+    const goalMeterFill = document.getElementById("goalMeterFill");
+    const statStreak = document.getElementById("statStreak");
+    const draftsList = document.getElementById("draftsList");
+    const activitySection = document.getElementById("activitySection");
+    const activityGrid = document.getElementById("activityGrid");
+
+    const historyToggleBtn = document.getElementById("historyToggleBtn");
+    const historyBar = document.getElementById("historyBar");
+    const historyDateInput = document.getElementById("historyDateInput");
+    const historyBackTodayBtn = document.getElementById("historyBackTodayBtn");
+    const historyQuickDates = document.getElementById("historyQuickDates");
+
+    const goalModal = document.getElementById("goalModal");
+    const editGoalBtn = document.getElementById("editGoalBtn");
+    const cancelGoalBtn = document.getElementById("cancelGoalBtn");
+    const saveGoalBtn = document.getElementById("saveGoalBtn");
+    const goalInput = document.getElementById("goalInput");
+    const newDraftBtn = document.getElementById("newDraftBtn");
+
+    async function initDashboard(dateStr = null) {
+      try {
+        const meRes = await ApiClient.getMe();
+        if (!meRes || !meRes.authenticated) {
+          window.location.href = "./login.html";
+          return;
+        }
+        currentUser = meRes.user;
+
+        // Sync backend settings
+        try {
+          const sRes = await ApiClient.getSettings();
+          if (sRes && sRes.settings) {
+            userConfig = { ...userConfig, ...sRes.settings };
+          }
+        } catch (_) {}
+
+        const dashRes = await ApiClient.getDashboard(dateStr);
+        dashboardData = dashRes;
+        selectedDate = dashRes.selectedDate;
+        renderDashboard(dashRes);
+        applyDashboardPrefs();
+        syncDashSettingsUI();
+      } catch (err) {
+        console.error("Dashboard error:", err);
+        renderFallback();
+      }
+    }
+
+    function renderDashboard(data) {
+      const { overview, projects, greeting, user, isToday, activity, availableDates } = data;
+      dashProjects = projects || [];
+
+      if (greeting && greeting.greeting) {
+        heroTitle.textContent = greeting.greeting;
+      } else if (user) {
+        heroTitle.textContent = `Welcome back to your room, ${user.displayName || "Writer"}.`;
+      }
+
+      if (isToday) {
+        rhythmTitle.textContent = "Today's Writing Rhythm";
+        historyBackTodayBtn.style.display = "none";
+      } else {
+        rhythmTitle.textContent = `Writing Rhythm · ${selectedDate}`;
+        historyBackTodayBtn.style.display = "inline-flex";
+      }
+
+      if (historyDateInput && selectedDate) {
+        historyDateInput.value = selectedDate;
+      }
+
+      // Render quick recent active dates in History bar
+      if (historyQuickDates && availableDates) {
+        historyQuickDates.innerHTML = "";
+        availableDates.slice(0, 5).forEach(d => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sr_history_pill";
+          btn.textContent = d;
+          btn.addEventListener("click", () => initDashboard(d));
+          historyQuickDates.appendChild(btn);
+        });
+      }
+
+      const dayLabel = isToday ? "today" : "that day";
+      const totalMins = Math.round((overview.totalActiveSeconds || 0) / 60);
+      const todayMins = Math.round((overview.todayActiveSeconds || 0) / 60);
+      statTotalTime.textContent = `${totalMins}m`;
+      statTodayTime.textContent = `${todayMins}m ${dayLabel}`;
+
+      statWordsAdded.textContent = (overview.totalWordsAdded || 0).toLocaleString("en-US");
+      statTodayAdded.textContent = `+${(overview.todayWordsAdded || 0).toLocaleString("en-US")} ${dayLabel}`;
+
+      statWordsDeleted.textContent = (overview.totalWordsDeleted || 0).toLocaleString("en-US");
+      statTodayDeleted.textContent = `${(overview.todayWordsDeleted || 0).toLocaleString("en-US")} ${isToday ? "refined" : "that day"}`;
+
+      statNetWords.textContent = (overview.totalNetWords || 0).toLocaleString("en-US");
+      statProjectCount.textContent = `Across ${dashProjects.length} draft${dashProjects.length === 1 ? "" : "s"}`;
+
+      statStreak.textContent = `${overview.streakDays || 0} day${overview.streakDays === 1 ? "" : "s"}`;
+
+      const dailyGoal = user?.dailyGoal || overview.dailyGoal || 500;
+      const todayAdded = overview.todayWordsAdded || 0;
+      const pct = Math.min(100, Math.round((todayAdded / dailyGoal) * 100));
+      statGoalText.textContent = `${todayAdded.toLocaleString("en-US")} / ${dailyGoal.toLocaleString("en-US")}`;
+      statGoalPercent.textContent = `${pct}% achieved`;
+      goalMeterFill.style.width = `${pct}%`;
+      goalInput.value = dailyGoal;
+
+      renderDrafts(dashProjects);
+      renderActivity(activity || []);
+    }
+
+    function renderActivity(activity) {
+      if (!activityGrid) return;
+      activityGrid.innerHTML = "";
+      activity.forEach(day => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "sr_activity_circle";
+        dot.dataset.level = String(day.level || 0);
+        dot.dataset.date = day.date;
+        if (day.date === selectedDate) {
+          dot.dataset.selected = "true";
+        }
+        const mins = Math.round((day.activeSeconds || 0) / 60);
+        dot.title = `${day.date}: ${day.wordsAdded || 0} words · ${mins}m`;
+        dot.setAttribute("aria-label", dot.title);
+        dot.addEventListener("click", () => {
+          historyBar.setAttribute("data-open", "true");
+          initDashboard(day.date);
+        });
+        activityGrid.appendChild(dot);
+      });
+    }
+
+    function renderDrafts(projects) {
+      if (!projects || projects.length === 0) {
+        draftsList.innerHTML = `
+          <div style="text-align: center; padding: 40px; color: var(--sr-muted); background: rgba(38, 32, 28, 0.4); border-radius: 14px;">
+            No manuscripts yet. Begin your first draft in the room.
+          </div>
+        `;
+        return;
+      }
+
+      draftsList.innerHTML = "";
+      projects.forEach(p => {
+        const words = countWords(p.content || "");
+        const dateStr = p.updated_at ? new Date(p.updated_at).toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        }) : "New";
+
+        const row = document.createElement("div");
+        row.className = "sr_draft_row";
+        row.setAttribute("draggable", "true");
+        row.dataset.projectId = p.id;
+        row.innerHTML = `
+          <div style="display: flex; align-items: center; min-width: 0; flex: 1;">
+            <span class="sr_drag_grip" title="Drag to reorder" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+                <path d="M104,60A12,12,0,1,1,92,48,12,12,0,0,1,104,60Zm60,12a12,12,0,1,0-12-12A12,12,0,0,0,164,72ZM92,116a12,12,0,1,0,12,12A12,12,0,0,0,92,116Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,116ZM92,184a12,12,0,1,0,12,12A12,12,0,0,0,92,184Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,184Z"></path>
+              </svg>
+            </span>
+            <div class="sr_draft_info">
+              <span class="sr_draft_title">${escapeHtml(p.title || "Untitled manuscript")}</span>
+              <span class="sr_draft_meta">${words.toLocaleString("en-US")} words &middot; Edited ${dateStr}</span>
+            </div>
+          </div>
+          <div class="sr_draft_actions">
+            <a href="./home.html?project=${encodeURIComponent(p.id)}" class="sr_open_btn">Open &rarr;</a>
+            <button type="button" class="sr_del_btn" title="Delete draft" aria-label="Delete draft">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+                <path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path>
+              </svg>
+            </button>
+          </div>
+        `;
+
+        row.addEventListener("click", (e) => {
+          if (!e.target.closest(".sr_del_btn") && !e.target.closest(".sr_drag_grip")) {
+            window.location.href = `./home.html?project=${encodeURIComponent(p.id)}`;
+          }
+        });
+
+        row.querySelector(".sr_del_btn")?.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          if (confirm(`Delete "${p.title}"?`)) {
+            try {
+              await ApiClient.deleteProject(p.id);
+              initDashboard(selectedDate);
+            } catch (err) {
+              alert("Could not delete draft: " + err.message);
+            }
+          }
+        });
+
+        // Drag & Drop Reordering
+        row.addEventListener("dragstart", (e) => {
+          draggedDraftId = p.id;
+          row.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+        });
+        row.addEventListener("dragend", () => {
+          row.classList.remove("dragging");
+          draggedDraftId = null;
+          document.querySelectorAll(".sr_draft_row.drag-over").forEach(el => el.classList.remove("drag-over"));
+        });
+        row.addEventListener("dragover", (e) => {
+          if (!draggedDraftId || draggedDraftId === p.id) return;
+          e.preventDefault();
+          row.classList.add("drag-over");
+        });
+        row.addEventListener("dragleave", () => {
+          row.classList.remove("drag-over");
+        });
+        row.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          row.classList.remove("drag-over");
+          if (!draggedDraftId || draggedDraftId === p.id) return;
+          const fromIdx = dashProjects.findIndex(item => item.id === draggedDraftId);
+          const toIdx = dashProjects.findIndex(item => item.id === p.id);
+          if (fromIdx === -1 || toIdx === -1) return;
+          const [moved] = dashProjects.splice(fromIdx, 1);
+          dashProjects.splice(toIdx, 0, moved);
+          renderDrafts(dashProjects);
+          try {
+            await ApiClient.reorderProjects(dashProjects.map(item => ({ id: item.id, folderId: item.folderId ?? null })));
+          } catch (_) {}
+        });
+
+        draftsList.appendChild(row);
+      });
+    }
+
+    function applyDashboardPrefs() {
+      if (metricDeletedWrap) {
+        metricDeletedWrap.style.display = userConfig.showDeletedWords === false ? "none" : "flex";
+      }
+      if (activitySection) {
+        activitySection.style.display = userConfig.showActivity === false ? "none" : "flex";
+      }
+    }
+
+    function persistConfig(patch) {
+      userConfig = { ...userConfig, ...patch };
+      try {
+        const existing = JSON.parse(localStorage.getItem("typelo:page") || "{}");
+        existing.settings = userConfig;
+        localStorage.setItem("typelo:page", JSON.stringify(existing));
+      } catch (_) {}
+      ApiClient.saveSettings(userConfig).catch(() => {});
+    }
+
+    // History Events
+    historyToggleBtn?.addEventListener("click", () => {
+      const open = historyBar.getAttribute("data-open") === "true";
+      historyBar.setAttribute("data-open", open ? "false" : "true");
+    });
+    historyDateInput?.addEventListener("change", (e) => {
+      if (e.target.value) initDashboard(e.target.value);
+    });
+    historyBackTodayBtn?.addEventListener("click", () => {
+      initDashboard(null);
+    });
+
+    // Dashboard Settings Drawer Logic
+    const dashSettingsBtn = document.getElementById("dashSettingsBtn");
+    const dashSettingsDrawer = document.getElementById("dashSettingsDrawer");
+    const dashSettingsCloseBtn = document.getElementById("dashSettingsCloseBtn");
+    const dTabs = dashSettingsDrawer?.querySelectorAll(".settings_tab__Ixb9Q");
+    const dPanels = dashSettingsDrawer?.querySelectorAll("[data-dash-panel]");
+
+    function populateSelect(id, map) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = "";
+      for (const [k, v] of Object.entries(map)) {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = typeof v === "string" ? v : v.name;
+        el.appendChild(opt);
+      }
+    }
+    populateSelect("dSettingPaper", PAPERS);
+    populateSelect("dSettingFont", FONTS);
+    populateSelect("dSettingMachine", MACHINES);
+    populateSelect("dSettingAmbience", AMBIENCES);
+
+    function syncDashSettingsUI() {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      const setSlider = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) { el.value = v; el.style.setProperty("--v", `${v}%`); }
+      };
+      const setSw = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute("aria-checked", v ? "true" : "false");
+      };
+
+      setVal("dSettingPaper", userConfig.paper);
+      setVal("dSettingFont", userConfig.font);
+      setVal("dSettingMachine", userConfig.machine);
+      setVal("dSettingAmbience", userConfig.ambience);
+      setSlider("dSettingWarmth", userConfig.warmth);
+      setSlider("dSettingIntensity", userConfig.intensity);
+      setSlider("dSettingHalo", userConfig.halo);
+      setSlider("dSettingKeyVolume", userConfig.keyVolume ?? 75);
+      setSlider("dSettingAmbienceVolume", userConfig.ambienceVolume ?? 45);
+      setSw("dSettingSound", userConfig.sound);
+      setSw("dSettingForwardOnly", userConfig.noBackspace);
+      setSw("dSettingSpellcheck", userConfig.spellcheck);
+      setSw("dSettingShowDeleted", userConfig.showDeletedWords !== false);
+      setSw("dSettingShowActivity", userConfig.showActivity !== false);
+
+      if (dashboardData?.overview) {
+        setVal("dSettingDailyGoal", dashboardData.overview.dailyGoal || 500);
+        setVal("dSettingWeeklyGoal", dashboardData.overview.weeklyGoal || 2500);
+      }
+    }
+
+    dashSettingsBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = dashSettingsDrawer.getAttribute("data-open") === "true";
+      dashSettingsDrawer.setAttribute("data-open", open ? "false" : "true");
+      if (!open) syncDashSettingsUI();
+    });
+    dashSettingsCloseBtn?.addEventListener("click", () => {
+      dashSettingsDrawer.setAttribute("data-open", "false");
+    });
+
+    dTabs?.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        dTabs.forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+        dPanels?.forEach(p => { p.style.display = p.dataset.dashPanel === tab ? "block" : "none"; });
+      });
+    });
+
+    const bindSelect = (id, key) => {
+      document.getElementById(id)?.addEventListener("change", (e) => persistConfig({ [key]: e.target.value }));
+    };
+    bindSelect("dSettingPaper", "paper");
+    bindSelect("dSettingFont", "font");
+    bindSelect("dSettingMachine", "machine");
+    bindSelect("dSettingAmbience", "ambience");
+
+    const bindSlider = (id, key) => {
+      const el = document.getElementById(id);
+      el?.addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        el.style.setProperty("--v", `${v}%`);
+        persistConfig({ [key]: v });
+      });
+    };
+    bindSlider("dSettingWarmth", "warmth");
+    bindSlider("dSettingIntensity", "intensity");
+    bindSlider("dSettingHalo", "halo");
+    bindSlider("dSettingKeyVolume", "keyVolume");
+    bindSlider("dSettingAmbienceVolume", "ambienceVolume");
+
+    const bindSw = (id, key, cb) => {
+      const el = document.getElementById(id);
+      el?.addEventListener("click", () => {
+        const next = el.getAttribute("aria-checked") !== "true";
+        el.setAttribute("aria-checked", next ? "true" : "false");
+        persistConfig({ [key]: next });
+        if (cb) cb(next);
+      });
+    };
+    bindSw("dSettingSound", "sound");
+    bindSw("dSettingForwardOnly", "noBackspace");
+    bindSw("dSettingSpellcheck", "spellcheck");
+    bindSw("dSettingShowDeleted", "showDeletedWords", applyDashboardPrefs);
+    bindSw("dSettingShowActivity", "showActivity", applyDashboardPrefs);
+
+    document.getElementById("dAdjustLineBtn")?.addEventListener("click", () => {
+      window.location.href = "./home.html?adjustLine=1";
+    });
+
+    document.getElementById("dSettingDailyGoal")?.addEventListener("change", async (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (val >= 50) {
+        await ApiClient.updateGoals(val, null);
+        initDashboard(selectedDate);
+      }
+    });
+    document.getElementById("dSettingWeeklyGoal")?.addEventListener("change", async (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (val >= 100) {
+        await ApiClient.updateGoals(null, val);
+        initDashboard(selectedDate);
+      }
+    });
+
+    function renderFallback() {
+      heroTitle.textContent = "Welcome back to your room.";
+      statTotalTime.textContent = "0m";
+      statWordsAdded.textContent = "0";
+      statWordsDeleted.textContent = "0";
+      statNetWords.textContent = "0";
+      draftsList.innerHTML = `<div style="text-align:center; padding:30px; color:var(--sr-muted);">Ready to write.</div>`;
+    }
+
+    // Modal Events
+    editGoalBtn?.addEventListener("click", () => {
+      goalModal.setAttribute("data-open", "true");
+      goalInput.focus();
+    });
+
+    cancelGoalBtn?.addEventListener("click", () => {
+      goalModal.setAttribute("data-open", "false");
+    });
+
+    saveGoalBtn?.addEventListener("click", async () => {
+      const val = parseInt(goalInput.value, 10);
+      if (val && val > 0) {
+        try {
+          await ApiClient.updateGoals(val);
+          goalModal.setAttribute("data-open", "false");
+          initDashboard(selectedDate);
+        } catch (err) {
+          alert("Could not update target: " + err.message);
+        }
+      }
+    });
+
+    // New Draft Button
+    newDraftBtn?.addEventListener("click", async () => {
+      try {
+        const res = await ApiClient.createProject("New Draft", "What are we writing today?\n\n");
+        if (res && res.project) {
+          window.location.href = `./home.html?project=${encodeURIComponent(res.project.id)}`;
+        }
+      } catch (err) {
+        window.location.href = "./home.html";
+      }
+    });
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640">
+  <defs>
+    <!-- Mottling: the slow, uneven ageing of an old sheet. -->
+    <filter id="mottle" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves="4" seed="7" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.40  0 0 0 0 0.20  0 0 0 0.9 -0.32"/>
+    </filter>
+    <!-- Fibres: faint strands of the pulp. -->
+    <filter id="fibre" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.9" numOctaves="2" seed="3" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.27  0 0 0 0 0.16  0 0 0 1.6 -0.95"/>
+    </filter>
+    <!-- Grain: the tooth of the paper. -->
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="11" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.30  0 0 0 0 0.24  0 0 0 0 0.15  0 0 0 0.9 -0.42"/>
+    </filter>
+    <!-- Foxing: sparse little rust spots. -->
+    <filter id="fox" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="21" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.33  0 0 0 0 0.14  0 0 0 14 -10.4"/>
+    </filter>
+  </defs>
+  <rect width="640" height="640" fill="#EBE1CB"/>
+  <rect width="640" height="640" filter="url(#mottle)" opacity="0.7"/>
+  <rect width="640" height="640" filter="url(#fibre)" opacity="0.22"/>
+  <rect width="640" height="640" filter="url(#grain)" opacity="0.5"/>
+  <rect width="640" height="640" filter="url(#fox)" opacity="0.28"/>
+</svg>

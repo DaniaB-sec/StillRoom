@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#80766e"/>
+  <title>Welcome to stillroom. — Set Up Your Desk</title>
+  <link rel="icon" href="./favicon.svg"/>
+  <link rel="stylesheet" href="./css/style.css"/>
+  <style>
+    body {
+      background: #80766e;
+      color: #2A251C;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-courier), monospace;
+      position: relative;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .onboard_vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 120% 90% at 50% 50%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.38) 100%);
+      z-index: 1;
+    }
+
+    .onboard_beam {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 1200px;
+      height: 700px;
+      margin-left: -600px;
+      margin-top: -350px;
+      pointer-events: none;
+      background: radial-gradient(ellipse 45% 70% at 50% 50%, rgba(255,244,224,0.45) 0%, rgba(255,244,224,0.18) 50%, rgba(255,244,224,0) 80%);
+      z-index: 1;
+    }
+
+    .onboard_wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 540px;
+      padding: 32px 20px;
+      box-sizing: border-box;
+    }
+
+    .onboard_sheet {
+      background: #F1EBE6;
+      border: 1px solid rgba(0,0,0,0.15);
+      border-radius: 14px;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.28);
+      padding: 44px 38px 40px;
+      position: relative;
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.3s ease;
+    }
+
+    .onboard_brand_header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      border-bottom: 1px dashed rgba(42,37,28,0.2);
+      padding-bottom: 14px;
+    }
+
+    .onboard_brand_title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #17150F;
+    }
+
+    .onboard_step_counter {
+      font-size: 13px;
+      color: #6B2A24;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .onboard_body {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 200px;
+    }
+
+    /* Typewriter animated prompt */
+    .onboard_prompt_container {
+      margin-bottom: 24px;
+    }
+
+    .onboard_prompt_text {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #17150F;
+      display: inline;
+    }
+
+    .onboard_caret {
+      display: inline-block;
+      width: 10px;
+      height: 19px;
+      background: #6B2A24;
+      vertical-align: -2px;
+      margin-left: 2px;
+      animation: blink 1s step-start infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Form Fields */
+    .onboard_input_wrap {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .onboard_input {
+      width: 100%;
+      padding: 12px 16px;
+      box-sizing: border-box;
+      border: 1px solid rgba(23, 21, 15, 0.28);
+      border-radius: 8px;
+      background: #FCFCFA;
+      font-size: 16px;
+      font-family: inherit;
+      color: #17150F;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .onboard_input:focus {
+      border-color: #6B2A24;
+      box-shadow: 0 0 0 2px rgba(107, 42, 36, 0.15);
+    }
+
+    /* Theme selection cards */
+    .onboard_theme_grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .onboard_theme_card {
+      border: 2px solid rgba(23, 21, 15, 0.2);
+      border-radius: 10px;
+      padding: 16px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+      background: #FCFCFA;
+      text-align: center;
+    }
+
+    .onboard_theme_card:hover {
+      transform: translateY(-2px);
+      border-color: #6B2A24;
+    }
+
+    .onboard_theme_card[aria-selected="true"] {
+      border-color: #6B2A24;
+      box-shadow: 0 0 0 2px #6B2A24;
+      background: #FFF8F6;
+    }
+
+    .theme_preview_swatch {
+      width: 44px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.15);
+    }
+
+    .theme_preview_cozy {
+      background: #80766e;
+      position: relative;
+    }
+    .theme_preview_cozy::after {
+      content: "";
+      position: absolute;
+      inset: 6px 8px;
+      background: #F1EBE6;
+      border-radius: 2px;
+    }
+
+    .theme_preview_light {
+      background: #f5f4f0;
+      position: relative;
+    }
+    .theme_preview_light::after {
+      content: "";
+      position: absolute;
+      inset: 6px 8px;
+      background: #FFFFFF;
+      border-radius: 2px;
+    }
+
+    .theme_preview_dark {
+      background: #1b1a18;
+      position: relative;
+    }
+    .theme_preview_dark::after {
+      content: "";
+      position: absolute;
+      inset: 6px 8px;
+      background: #2a251c;
+      border-radius: 2px;
+    }
+
+    .theme_card_name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #17150F;
+    }
+
+    .theme_card_sub {
+      font-size: 11px;
+      color: #5E5A53;
+    }
+
+    /* Purpose Chips */
+    .onboard_purpose_grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .purpose_chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(23, 21, 15, 0.25);
+      background: #FCFCFA;
+      font-size: 13px;
+      font-family: inherit;
+      color: #2A251C;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .purpose_chip:hover {
+      border-color: #6B2A24;
+      background: #FFF;
+    }
+
+    .purpose_chip[aria-pressed="true"] {
+      background: #6B2A24;
+      color: #FCFCFA;
+      border-color: #6B2A24;
+      font-weight: 600;
+    }
+
+    /* Action buttons */
+    .onboard_actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px dashed rgba(42,37,28,0.18);
+    }
+
+    .onboard_btn {
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: #6B2A24;
+      color: #FCFCFA;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(107, 42, 36, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .onboard_btn:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    .onboard_btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .onboard_skip_btn {
+      background: transparent;
+      border: none;
+      color: #5E5A53;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 8px 12px;
+      text-decoration: underline;
+    }
+
+    .onboard_skip_btn:hover {
+      color: #17150F;
+    }
+
+    .onboard_hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #7A746D;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="onboard_vignette"></div>
+  <div class="onboard_beam"></div>
+
+  <div class="onboard_wrap">
+    <div class="onboard_sheet">
+      <div class="onboard_brand_header">
+        <span class="onboard_brand_title">stillroom.</span>
+        <span id="stepCounter" class="onboard_step_counter">Slide 1 of 3</span>
+      </div>
+
+      <div class="onboard_body">
+        <div class="onboard_prompt_container">
+          <span id="promptText" class="onboard_prompt_text"></span><span class="onboard_caret"></span>
+        </div>
+
+        <!-- Slide 1: Username / Pen Name -->
+        <div id="slide1" class="onboard_slide">
+          <div class="onboard_input_wrap">
+            <input type="text" id="usernameInput" class="onboard_input" placeholder="e.g. Ernest, Virginia, Maya..." autofocus autocomplete="off"/>
+            <small class="onboard_hint">Press Enter or click Continue to proceed</small>
+          </div>
+        </div>
+
+        <!-- Slide 2: Time-of-day greeting & Desk Theme -->
+        <div id="slide2" class="onboard_slide" style="display: none;">
+          <div class="onboard_theme_grid">
+            <div class="onboard_theme_card" data-theme="cozy" aria-selected="true" tabindex="0">
+              <div class="theme_preview_swatch theme_preview_cozy"></div>
+              <span class="theme_card_name">Cozy Desk</span>
+              <span class="theme_card_sub">Original Lamp (Default)</span>
+            </div>
+            <div class="onboard_theme_card" data-theme="light" aria-selected="false" tabindex="0">
+              <div class="theme_preview_swatch theme_preview_light"></div>
+              <span class="theme_card_name">Morning Light</span>
+              <span class="theme_card_sub">Clean Parchment</span>
+            </div>
+            <div class="onboard_theme_card" data-theme="dark" aria-selected="false" tabindex="0">
+              <div class="theme_preview_swatch theme_preview_dark"></div>
+              <span class="theme_card_name">Midnight Nuit</span>
+              <span class="theme_card_sub">Deep Charcoal</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide 3: Writing Purpose -->
+        <div id="slide3" class="onboard_slide" style="display: none;">
+          <div class="onboard_purpose_grid">
+            <button type="button" class="purpose_chip" data-purpose="work" aria-pressed="false">💼 Work</button>
+            <button type="button" class="purpose_chip" data-purpose="leisure" aria-pressed="true">☕ Leisure &amp; Thoughts</button>
+            <button type="button" class="purpose_chip" data-purpose="research" aria-pressed="false">🔬 Research</button>
+            <button type="button" class="purpose_chip" data-purpose="university" aria-pressed="false">🎓 University</button>
+            <button type="button" class="purpose_chip" data-purpose="fiction" aria-pressed="false">📖 Fiction &amp; Stories</button>
+            <button type="button" class="purpose_chip" data-purpose="journaling" aria-pressed="false">📓 Journaling</button>
+            <button type="button" class="purpose_chip" data-purpose="poetry" aria-pressed="false">🖋️ Poetry</button>
+          </div>
+        </div>
+
+        <!-- Slide 4: Finalizing -->
+        <div id="slide4" class="onboard_slide" style="display: none; text-align: center;">
+          <p style="font-size: 15px; line-height: 1.6; color: #5E5A53;">
+            Rolling clean paper onto the platen...<br/>
+            Setting the margins and turning on the lamp.
+          </p>
+        </div>
+      </div>
+
+      <div class="onboard_actions">
+        <button type="button" id="skipBtn" class="onboard_skip_btn" style="visibility: hidden;">Skip</button>
+        <button type="button" id="continueBtn" class="onboard_btn">
+          <span>Continue ⏎</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { ApiClient } from "./js/api.js";
+    import { TypewriterSoundEngine } from "./js/sound.js";
+
+    const sound = new TypewriterSoundEngine();
+    let currentStep = 1;
+    let username = "Writer";
+    let selectedTheme = "cozy";
+    let selectedPurposes = ["leisure"];
+
+    const promptTextEl = document.getElementById("promptText");
+    const stepCounterEl = document.getElementById("stepCounter");
+    const slide1 = document.getElementById("slide1");
+    const slide2 = document.getElementById("slide2");
+    const slide3 = document.getElementById("slide3");
+    const slide4 = document.getElementById("slide4");
+    const usernameInput = document.getElementById("usernameInput");
+    const continueBtn = document.getElementById("continueBtn");
+    const skipBtn = document.getElementById("skipBtn");
+
+    // Audio waking on interaction
+    const wakeAudio = async () => {
+      await sound.wake();
+    };
+    window.addEventListener("pointerdown", wakeAudio, { once: true });
+    window.addEventListener("keydown", wakeAudio, { once: true });
+
+    // Key sound effect on input typing
+    usernameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" || e.key === "Delete") {
+        sound.erase();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        handleStepAdvance();
+      } else if (e.key === " ") {
+        sound.space();
+      } else if (e.key.length === 1) {
+        sound.key();
+      }
+    });
+
+    // Theme card clicks
+    document.querySelectorAll(".onboard_theme_card").forEach(card => {
+      card.addEventListener("click", () => {
+        sound.click();
+        document.querySelectorAll(".onboard_theme_card").forEach(c => c.setAttribute("aria-selected", "false"));
+        card.setAttribute("aria-selected", "true");
+        selectedTheme = card.dataset.theme;
+      });
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          card.click();
+        }
+      });
+    });
+
+    // Purpose chip clicks
+    document.querySelectorAll(".purpose_chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        sound.click();
+        const purpose = chip.dataset.purpose;
+        const isPressed = chip.getAttribute("aria-pressed") === "true";
+        chip.setAttribute("aria-pressed", isPressed ? "false" : "true");
+        if (isPressed) {
+          selectedPurposes = selectedPurposes.filter(p => p !== purpose);
+        } else {
+          selectedPurposes.push(purpose);
+        }
+      });
+    });
+
+    function getTimeOfDayGreeting() {
+      const hour = new Date().getHours();
+      if (hour >= 0 && hour < 5) return "Burning the midnight oil";
+      if (hour >= 5 && hour < 12) return "Good morning";
+      if (hour >= 12 && hour < 17) return "Good afternoon";
+      return "Good evening";
+    }
+
+    // Initialize Step 1 typing
+    async function startStep1() {
+      currentStep = 1;
+      stepCounterEl.textContent = "Slide 1 of 3";
+      slide1.style.display = "block";
+      slide2.style.display = "none";
+      slide3.style.display = "none";
+      slide4.style.display = "none";
+      skipBtn.style.visibility = "hidden";
+      continueBtn.innerHTML = "<span>Continue ⏎</span>";
+
+      // Prefill if user logged in
+      try {
+        const me = await ApiClient.getMe();
+        if (me && me.user && me.user.displayName && me.user.displayName !== "Writer") {
+          usernameInput.value = me.user.displayName;
+        }
+      } catch (e) {}
+
+      sound.typeSentence("What would you like to be called?", promptTextEl, 38, () => {
+        usernameInput.focus();
+      });
+    }
+
+    function startStep2() {
+      currentStep = 2;
+      stepCounterEl.textContent = "Slide 2 of 3";
+      slide1.style.display = "none";
+      slide2.style.display = "block";
+      slide3.style.display = "none";
+      slide4.style.display = "none";
+      continueBtn.innerHTML = "<span>Continue ⏎</span>";
+
+      const greeting = getTimeOfDayGreeting();
+      const sentence = `${greeting}, ${username}! Set your desk aesthetic:`;
+      sound.typeSentence(sentence, promptTextEl, 32);
+    }
+
+    function startStep3() {
+      currentStep = 3;
+      stepCounterEl.textContent = "Slide 3 of 3";
+      slide1.style.display = "none";
+      slide2.style.display = "none";
+      slide3.style.display = "block";
+      slide4.style.display = "none";
+      continueBtn.innerHTML = "<span>Begin Writing ⏎</span>";
+
+      sound.typeSentence("What do you mainly write for?", promptTextEl, 35);
+    }
+
+    async function finishOnboarding() {
+      currentStep = 4;
+      stepCounterEl.textContent = "Ready";
+      slide1.style.display = "none";
+      slide2.style.display = "none";
+      slide3.style.display = "none";
+      slide4.style.display = "block";
+      continueBtn.disabled = true;
+      continueBtn.innerHTML = "<span>Entering...</span>";
+
+      sound.carriageReturn();
+      sound.typeSentence("Rolling paper onto the carriage... Welcome to your desk.", promptTextEl, 30);
+
+      const purposeStr = selectedPurposes.length > 0 ? selectedPurposes.join(",") : "creative";
+
+      try {
+        await ApiClient.submitOnboarding(username, selectedTheme, purposeStr);
+      } catch (err) {
+        console.warn("Could not save onboarding remotely, proceeding:", err);
+      }
+
+      setTimeout(() => {
+        window.location.href = "./home.html";
+      }, 1400);
+    }
+
+    function handleStepAdvance() {
+      sound.click();
+      if (currentStep === 1) {
+        const val = usernameInput.value.trim();
+        if (val) {
+          username = val;
+        }
+        startStep2();
+      } else if (currentStep === 2) {
+        startStep3();
+      } else if (currentStep === 3) {
+        finishOnboarding();
+      }
+    }
+
+    continueBtn.addEventListener("click", handleStepAdvance);
+
+    // Run onboarding step 1
+    startStep1();
+  </script>
+</body>
+</html>
