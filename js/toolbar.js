@@ -1,13 +1,26 @@
 // Typelo Toolbar - Top Navigation, Toggles, and Export Actions
 
 export class TypewriterToolbar {
-  constructor({ editor, sound, auth, onOpenSettings, onToggleSidebar, onOpenAuth }) {
+  constructor({
+    editor,
+    sound,
+    auth,
+    onOpenSettings,
+    onToggleSidebar,
+    onOpenAuth,
+    onOpenVersionHistory,
+    onExportBackup,
+    getActiveTitle,
+  }) {
     this.editor = editor;
     this.sound = sound;
     this.auth = auth;
     this.onOpenSettings = onOpenSettings;
     this.onToggleSidebar = onToggleSidebar;
     this.onOpenAuth = onOpenAuth;
+    this.onOpenVersionHistory = onOpenVersionHistory;
+    this.onExportBackup = onExportBackup;
+    this.getActiveTitle = getActiveTitle;
 
     this.sidebarToggleBtn = document.getElementById("sidebarToggleBtn");
     this.soundBtn = document.getElementById("soundToggleBtn");
@@ -76,19 +89,40 @@ export class TypewriterToolbar {
     });
 
     document.getElementById("exportTxt")?.addEventListener("click", () => {
-      this.downloadFile("type-and-write.txt", this.editor.getText(), "text/plain");
+      const name = this.sanitizeFilename(this.getActiveTitle?.() || "stillroom-draft");
+      this.downloadFile(`${name}.txt`, this.editor.getText(), "text/plain;charset=utf-8");
       this.exportMenu.setAttribute("data-open", "false");
     });
 
     document.getElementById("exportMd")?.addEventListener("click", () => {
-      this.downloadFile("type-and-write.md", this.editor.getText(), "text/markdown");
+      const name = this.sanitizeFilename(this.getActiveTitle?.() || "stillroom-draft");
+      this.downloadFile(`${name}.md`, this.editor.getText(), "text/markdown;charset=utf-8");
       this.exportMenu.setAttribute("data-open", "false");
+    });
+
+    document.getElementById("exportBackup")?.addEventListener("click", () => {
+      this.exportMenu.setAttribute("data-open", "false");
+      if (this.onExportBackup) this.onExportBackup();
+    });
+
+    document.getElementById("openVersionHistoryBtn")?.addEventListener("click", () => {
+      this.exportMenu.setAttribute("data-open", "false");
+      if (this.onOpenVersionHistory) this.onOpenVersionHistory();
     });
 
     document.getElementById("exportPrint")?.addEventListener("click", () => {
       this.exportMenu.setAttribute("data-open", "false");
       window.print();
     });
+  }
+
+  sanitizeFilename(raw) {
+    const cleaned = String(raw || "stillroom-draft")
+      .trim()
+      .replace(/[\\/:*?"<>|]+/g, "-")
+      .replace(/\s+/g, " ")
+      .slice(0, 64);
+    return cleaned || "stillroom-draft";
   }
 
   downloadFile(filename, content, type) {
@@ -125,15 +159,18 @@ export class TypewriterToolbar {
   }
 
   setSaveState(state) {
+    this.saveStatusIcon?.setAttribute("data-state", state);
+    this.saveStatusEl?.setAttribute("data-state", state);
     if (state === "saving") {
-      this.saveStatusEl.setAttribute("data-state", "saving");
       this.saveStatusText.textContent = "Saving…";
-    } else if (state === "saved-local") {
-      this.saveStatusEl.setAttribute("data-state", "saved-local");
-      this.saveStatusText.textContent = "Saved";
+    } else if (state === "syncing") {
+      this.saveStatusText.textContent = "Syncing…";
+    } else if (state === "offline") {
+      this.saveStatusText.textContent = "Offline changes";
     } else if (state === "error") {
-      this.saveStatusEl.setAttribute("data-state", "error");
       this.saveStatusText.textContent = "Error";
+    } else {
+      this.saveStatusText.textContent = "Saved";
     }
   }
 }

@@ -322,8 +322,10 @@
             </svg>
           </button>
           <div id="exportMenu" class="toolbar_menu__kZHfC" data-open="false">
+            <button type="button" id="openVersionHistoryBtn" class="toolbar_item__Z9_rX">Version History…</button>
             <button type="button" id="exportTxt" class="toolbar_item__Z9_rX">Download as Text (.txt)</button>
             <button type="button" id="exportMd" class="toolbar_item__Z9_rX">Download as Markdown (.md)</button>
+            <button type="button" id="exportBackup" class="toolbar_item__Z9_rX">Project Backup (.json)</button>
             <button type="button" id="exportPrint" class="toolbar_item__Z9_rX">Print Page</button>
           </div>
         </div>
@@ -575,31 +577,50 @@
     </form>
   </div>
 
+  <!-- Version History Modal -->
+  <div id="versionHistoryModal" class="sr_modal_overlay" data-open="false">
+    <div class="sr_modal_box" style="max-width: 460px; max-height: 80vh; display: flex; flex-direction: column;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+        <h3 style="margin: 0;">Version History</h3>
+        <button type="button" id="saveSnapshotNowBtn" class="sr_modal_btn_sec" style="height: 32px; font-size: 12px;">Save snapshot</button>
+      </div>
+      <p id="versionHistorySub" style="margin: 0; font-size: 13px; color: var(--ink-secondary);">
+        Local recovery snapshots for this draft. Restoring saves your current text first.
+      </p>
+      <div id="versionHistoryList" style="overflow-y: auto; max-height: 48vh; display: flex; flex-direction: column; gap: 8px; padding-right: 4px;"></div>
+      <div class="sr_modal_btns">
+        <button type="button" id="versionHistoryCloseBtn" class="sr_modal_btn_sec">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Application Bootstrap -->
   <script type="module">
-    import { DEFAULT_CONFIG, INITIAL_TEXT, countWords, getPageTitle } from "./js/config.js?v=3";
-    import { TypewriterSoundEngine } from "./js/sound.js?v=3";
-    import { TypewriterEditor } from "./js/editor.js?v=3";
-    import { TypewriterToolbar } from "./js/toolbar.js?v=3";
-    import { TypewriterSettings } from "./js/settings.js?v=3";
-    import { ApiClient } from "./js/api.js?v=3";
+    import { DEFAULT_CONFIG, INITIAL_TEXT, countWords, getPageTitle } from "./js/config.js?v=6";
+    import { TypewriterSoundEngine } from "./js/sound.js?v=6";
+    import { TypewriterEditor } from "./js/editor.js?v=6";
+    import { TypewriterToolbar } from "./js/toolbar.js?v=6";
+    import { TypewriterSettings } from "./js/settings.js?v=6";
+    import { ApiClient } from "./js/api.js?v=6";
+    import { StillRoomStorage } from "./js/storage.js?v=6";
 
-    // 1. Initialize Sound Engine
+    // 1. Initialize Sound Engine & Local Storage
     const soundEngine = new TypewriterSoundEngine();
+    const storage = new StillRoomStorage();
 
     // State Variables
     let currentUser = null;
     let projects = [];
     let folders = [];
     let activeProjectId = null;
-    let pendingAdded = 0;
-    let pendingDeleted = 0;
-    let activeSeconds = 0;
+    const pendingAnalytics = new Map(); // projectId -> { added, deleted, activeSeconds }
     let lastActivityTime = Date.now();
     let saveDebounceTimer = null;
     let activeTimerInterval = null;
+    let snapshotInterval = null;
     let isSidebarOpen = false;
     let dragPayload = null;
+    let currentSaveState = "saved";
 
     // DOM Elements
     const sidebarEl = document.getElementById("leftSidebar");
@@ -642,15 +663,18 @@
 
     // 3. Save State Callback
     function setSaveState(state) {
+      currentSaveState = state;
+      if (typeof toolbar !== "undefined" && toolbar) {
+        toolbar.setSaveState(state);
+        return;
+      }
       if (!saveStatusText || !saveStatusIcon) return;
       saveStatusIcon.setAttribute("data-state", state);
-      if (state === "saving") {
-        saveStatusText.textContent = "Saving…";
-      } else if (state === "error") {
-        saveStatusText.textContent = "Error";
-      } else {
-        saveStatusText.textContent = "Saved";
-      }
+      if (state === "saving") saveStatusText.textContent = "Saving…";
+      else if (state === "syncing") saveStatusText.textContent = "Syncing…";
+      else if (state === "offline") saveStatusText.textContent = "Offline changes";
+      else if (state === "error") saveStatusText.textContent = "Error";
+      else saveStatusText.textContent = "Saved";
     }
 
     // 4. Initialize Editor Engine
@@ -703,6 +727,19 @@
       onOpenSettings: () => settings.toggle(),
       onToggleSidebar: () => toggleSidebar(),
       onOpenAuth: () => { window.location.href = "./login.html"; },
+      onOpenVersionHistory: () => openVersionHistoryModal(),
+      onExportBackup: () => exportProjectBackup(),
+      getActiveTitle: () => {
+        const p = projects.find(item => item.id === activeProjectId);
+        return p?.title || "stillroom-draft";
+      },
+    });
+
+    // Retry sync when clicking Save status while offline or errored
+    saveStatusEl?.addEventListener("click", () => {
+      if (currentSaveState === "offline" || currentSaveState === "error") {
+        syncPendingQueue();
+      }
     });
 
     const settings = new TypewriterSettings({
@@ -989,6 +1026,28 @@
         } catch (_) {}
       }
 
+      // Recover any newer or dirty local copies from IndexedDB
+      for (const p of projects) {
+        const localCopy = await storage.getDraftLocal(p.id);
+        if (localCopy && localCopy.dirty) {
+          const localTime = Date.parse(localCopy.updatedAt || 0) || 0;
+          const serverTime = Date.parse(p.updatedAt || 0) || 0;
+          if (localTime >= serverTime) {
+            p.content = localCopy.content;
+            p.title = localCopy.title;
+            p.customTitle = !!localCopy.customTitle;
+            p.updatedAt = localCopy.updatedAt;
+            await storage.queueSyncItem({
+              id: `proj:${p.id}`,
+              type: "project",
+              payload: { id: p.id, title: p.title, content: p.content, customTitle: p.customTitle, updatedAt: p.updatedAt },
+            });
+          }
+        } else {
+          await storage.saveDraftLocal({ ...p, dirty: false, syncedAt: new Date().toISOString() });
+        }
+      }
+
       // Check URL search params for specific project or adjustLine
       const urlParams = new URLSearchParams(window.location.search);
       const requestedId = urlParams.get("project");
@@ -1003,14 +1062,17 @@
       }
 
       if (current) {
-        if (!current.content || !current.content.trim()) {
+        if (current.content === undefined || current.content === null) {
           current.content = INITIAL_TEXT;
         }
-        selectProject(current.id, false);
+        await selectProject(current.id, false);
       } else {
         editor.setText(INITIAL_TEXT);
       }
       renderProjectList();
+
+      // Replay any queued offline changes or analytics
+      syncPendingQueue();
 
       if (shouldAdjustLine) {
         urlParams.delete("adjustLine");
@@ -1410,13 +1472,35 @@
       return null;
     }
 
-    function selectProject(projectId, playSound = true) {
+    async function selectProject(projectId, playSound = true) {
       const p = projects.find(item => item.id === projectId);
       if (!p) return;
+
+      // Flush any pending edits & analytics for the previous draft BEFORE switching
+      if (activeProjectId && activeProjectId !== projectId) {
+        clearTimeout(saveDebounceTimer);
+        const prevProj = projects.find(item => item.id === activeProjectId);
+        if (prevProj) {
+          await storage.saveVersionSnapshot(prevProj.id, prevProj.title, prevProj.content, "auto");
+        }
+        await flushSave(activeProjectId);
+      }
 
       activeProjectId = projectId;
       if (playSound) {
         soundEngine.carriageReturn();
+      }
+
+      // Check if IndexedDB holds a newer local recovery copy
+      const localCopy = await storage.getDraftLocal(projectId);
+      if (localCopy && localCopy.dirty) {
+        const localTime = Date.parse(localCopy.updatedAt || 0) || 0;
+        const serverTime = Date.parse(p.updatedAt || 0) || 0;
+        if (localTime >= serverTime) {
+          p.content = localCopy.content;
+          p.title = localCopy.title;
+          p.customTitle = !!localCopy.customTitle;
+        }
       }
 
       // Update URL query string
@@ -1424,7 +1508,7 @@
       url.searchParams.set("project", projectId);
       window.history.replaceState(null, "", url.toString());
 
-      const textToShow = (p.content && p.content.trim()) ? p.content : INITIAL_TEXT;
+      const textToShow = (p.content !== undefined && p.content !== null) ? p.content : INITIAL_TEXT;
       editor.setText(textToShow);
       renderProjectList();
       editor.textEl.focus({ preventScroll: true });
@@ -1435,7 +1519,8 @@
         const res = await ApiClient.createProject("New Draft", INITIAL_TEXT, folderId);
         if (res && res.project) {
           projects.unshift(res.project);
-          selectProject(res.project.id, true);
+          await storage.saveDraftLocal({ ...res.project, dirty: false });
+          await selectProject(res.project.id, true);
         }
       } catch (err) {
         const localId = "proj_" + Date.now().toString(36);
@@ -1448,26 +1533,36 @@
           updatedAt: new Date().toISOString(),
         };
         projects.unshift(newP);
-        selectProject(localId, true);
+        await storage.saveDraftLocal({ ...newP, dirty: true });
+        await selectProject(localId, true);
       }
     }
 
-    // 8. Input Diff Tracking & Auto-Save
+    function getPendingBucket(projectId) {
+      if (!pendingAnalytics.has(projectId)) {
+        pendingAnalytics.set(projectId, { added: 0, deleted: 0, activeSeconds: 0 });
+      }
+      return pendingAnalytics.get(projectId);
+    }
+
+    // 8. Input Diff Tracking, Local Recovery & Auto-Save
     function handleEditorInput(prevText, newText) {
+      if (!activeProjectId) return;
       const prevWords = countWords(prevText);
       const newWords = countWords(newText);
       const diff = newWords - prevWords;
 
+      const bucket = getPendingBucket(activeProjectId);
       if (diff > 0) {
-        pendingAdded += diff;
+        bucket.added += diff;
       } else if (diff < 0) {
-        pendingDeleted += Math.abs(diff);
+        bucket.deleted += Math.abs(diff);
       }
 
       lastActivityTime = Date.now();
       setSaveState("saving");
 
-      // Update local project model
+      // Update local project model & immediately persist to IndexedDB
       const p = projects.find(item => item.id === activeProjectId);
       if (p) {
         p.content = newText;
@@ -1482,48 +1577,275 @@
         }
         p.updatedAt = new Date().toISOString();
         renderProjectList();
+
+        storage.saveDraftLocal({ ...p, dirty: true });
       }
 
-      // Debounce saving to backend
+      // Debounce server sync
+      const targetId = activeProjectId;
       clearTimeout(saveDebounceTimer);
-      saveDebounceTimer = setTimeout(flushSave, 800);
+      saveDebounceTimer = setTimeout(() => flushSave(targetId), 800);
     }
 
-    async function flushSave() {
-      if (!activeProjectId) return;
-      const p = projects.find(item => item.id === activeProjectId);
+    async function flushSave(targetProjectId = activeProjectId, { keepalive = false } = {}) {
+      if (!targetProjectId) return;
+      const p = projects.find(item => item.id === targetProjectId);
       if (!p) return;
 
-      const toAdd = pendingAdded;
-      const toDel = pendingDeleted;
-      const secs = activeSeconds;
+      // Always write local recovery copy first
+      const savedLocally = await storage.saveDraftLocal({ ...p, dirty: true });
+      if (!savedLocally) {
+        setSaveState("error");
+        return;
+      }
 
-      pendingAdded = 0;
-      pendingDeleted = 0;
-      activeSeconds = 0;
+      const bucket = getPendingBucket(targetProjectId);
+      const toAdd = bucket.added;
+      const toDel = bucket.deleted;
+      const secs = bucket.activeSeconds;
 
       try {
-        await ApiClient.updateProject(activeProjectId, {
-          title: p.title,
-          content: p.content,
+        await ApiClient.request(`/api/projects/${targetProjectId}`, {
+          method: "PUT",
+          keepalive,
+          body: {
+            title: p.title,
+            content: p.content,
+            customTitle: !!p.customTitle,
+          },
         });
 
+        await storage.saveDraftLocal({ ...p, dirty: false, syncedAt: new Date().toISOString() });
+        await storage.removeSyncItem(`proj:${targetProjectId}`);
+
+        // Only subtract pending analytics AFTER confirmed server persistence
         if (toAdd > 0 || toDel > 0 || secs > 0) {
-          await ApiClient.trackStats(activeProjectId, toAdd, toDel, secs);
+          await ApiClient.request("/api/stats/track", {
+            method: "POST",
+            keepalive,
+            body: {
+              projectId: targetProjectId,
+              wordsAdded: toAdd,
+              wordsDeleted: toDel,
+              activeSeconds: secs,
+            },
+          });
+          bucket.added = Math.max(0, bucket.added - toAdd);
+          bucket.deleted = Math.max(0, bucket.deleted - toDel);
+          bucket.activeSeconds = Math.max(0, bucket.activeSeconds - secs);
         }
 
-        setSaveState("saved-cloud");
+        const remainingQueue = await storage.getSyncQueue();
+        setSaveState(remainingQueue.length > 0 ? "offline" : "saved");
       } catch (err) {
-        console.warn("Could not save to server, saving locally:", err);
-        setSaveState("saved-local");
+        console.warn("Server save failed; queued locally for sync:", err);
+        await storage.queueSyncItem({
+          id: `proj:${targetProjectId}`,
+          type: "project",
+          payload: {
+            id: targetProjectId,
+            title: p.title,
+            content: p.content,
+            customTitle: !!p.customTitle,
+            updatedAt: p.updatedAt,
+          },
+        });
+        if (toAdd > 0 || toDel > 0 || secs > 0) {
+          const statQueueId = `stats:${targetProjectId}:${Date.now()}`;
+          const queued = await storage.queueSyncItem({
+            id: statQueueId,
+            type: "stats",
+            payload: {
+              projectId: targetProjectId,
+              wordsAdded: toAdd,
+              wordsDeleted: toDel,
+              activeSeconds: secs,
+            },
+          });
+          if (queued) {
+            bucket.added = Math.max(0, bucket.added - toAdd);
+            bucket.deleted = Math.max(0, bucket.deleted - toDel);
+            bucket.activeSeconds = Math.max(0, bucket.activeSeconds - secs);
+          }
+        }
+        setSaveState("offline");
       }
     }
 
-    // Track active typing time (1-second tick when typing is active)
+    let isSyncingQueue = false;
+    async function syncPendingQueue() {
+      if (isSyncingQueue) return;
+      const queue = await storage.getSyncQueue();
+      if (!queue || queue.length === 0) return;
+
+      isSyncingQueue = true;
+      setSaveState("syncing");
+      let allOk = true;
+
+      for (const item of queue) {
+        try {
+          if (item.type === "project") {
+            const payload = item.payload;
+            const currentProj = projects.find(p => p.id === payload.id);
+            const serverTime = Date.parse(currentProj?.updatedAt || 0) || 0;
+            const queuedTime = Date.parse(payload.updatedAt || 0) || 0;
+            // Do not overwrite a newer manuscript with an older queued payload
+            if (currentProj && serverTime > queuedTime && currentProj.content !== payload.content) {
+              await storage.removeSyncItem(item.id);
+              continue;
+            }
+            await ApiClient.updateProject(payload.id, {
+              title: payload.title,
+              content: payload.content,
+              customTitle: !!payload.customTitle,
+            });
+            await storage.saveDraftLocal({ ...payload, dirty: false, syncedAt: new Date().toISOString() });
+            await storage.removeSyncItem(item.id);
+          } else if (item.type === "stats") {
+            await ApiClient.trackStats(
+              item.payload.projectId,
+              item.payload.wordsAdded,
+              item.payload.wordsDeleted,
+              item.payload.activeSeconds
+            );
+            await storage.removeSyncItem(item.id);
+          }
+        } catch (err) {
+          allOk = false;
+          console.warn("Sync item failed:", item.id, err);
+        }
+      }
+
+      isSyncingQueue = false;
+      setSaveState(allOk ? "saved" : "offline");
+    }
+
+    // Flush on visibilitychange / pagehide & retry sync on online
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && activeProjectId) {
+        clearTimeout(saveDebounceTimer);
+        flushSave(activeProjectId, { keepalive: true });
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      if (activeProjectId) {
+        clearTimeout(saveDebounceTimer);
+        flushSave(activeProjectId, { keepalive: true });
+      }
+    });
+    window.addEventListener("online", () => {
+      syncPendingQueue();
+    });
+    window.addEventListener("offline", () => {
+      if (currentSaveState === "saving") setSaveState("offline");
+    });
+
+    // Periodic Version Snapshots (every 60s if active)
+    snapshotInterval = setInterval(async () => {
+      if (!activeProjectId) return;
+      const p = projects.find(item => item.id === activeProjectId);
+      if (p && Date.now() - lastActivityTime < 65000) {
+        await storage.saveVersionSnapshot(p.id, p.title, p.content, "auto");
+      }
+    }, 60000);
+
+    // Version History Modal & Project Backup Export
+    const versionHistoryModal = document.getElementById("versionHistoryModal");
+    const versionHistoryList = document.getElementById("versionHistoryList");
+    const versionHistoryCloseBtn = document.getElementById("versionHistoryCloseBtn");
+    const saveSnapshotNowBtn = document.getElementById("saveSnapshotNowBtn");
+
+    async function renderVersionHistory() {
+      if (!versionHistoryList || !activeProjectId) return;
+      const versions = await storage.getVersions(activeProjectId);
+      if (versions.length === 0) {
+        versionHistoryList.innerHTML = `<p style="font-size: 13px; color: var(--ink-secondary); text-align: center; padding: 18px 0;">No snapshots yet. Click "Save snapshot" or keep writing.</p>`;
+        return;
+      }
+      versionHistoryList.innerHTML = "";
+      versions.forEach(v => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);";
+        const dt = new Date(v.createdAt).toLocaleString(undefined, {
+          month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+        });
+        const words = countWords(v.content || "");
+        const preview = (v.content || "").trim().split("\n")[0].slice(0, 48) || "(Empty draft)";
+        row.innerHTML = `
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:13px;font-weight:600;color:var(--ink);">${escapeHtml(dt)} &middot; ${words} words</div>
+            <div style="font-size:12px;color:var(--ink-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(preview)}</div>
+          </div>
+          <button type="button" class="sr_modal_btn_sec" style="height:30px;padding:0 12px;font-size:12px;flex-shrink:0;">Restore</button>
+        `;
+        row.querySelector("button")?.addEventListener("click", async () => {
+          if (!confirm("Restore this version? Your current manuscript will be saved as a snapshot first.")) return;
+          const p = projects.find(item => item.id === activeProjectId);
+          if (p) {
+            await storage.saveVersionSnapshot(p.id, p.title, editor.getText(), "before-restore");
+            p.content = v.content;
+            p.updatedAt = new Date().toISOString();
+            editor.setText(v.content);
+            renderProjectList();
+            await flushSave(p.id);
+          }
+          versionHistoryModal.setAttribute("data-open", "false");
+          soundEngine.carriageReturn();
+        });
+        versionHistoryList.appendChild(row);
+      });
+    }
+
+    async function openVersionHistoryModal() {
+      soundEngine.click();
+      await renderVersionHistory();
+      versionHistoryModal?.setAttribute("data-open", "true");
+    }
+
+    versionHistoryCloseBtn?.addEventListener("click", () => {
+      versionHistoryModal?.setAttribute("data-open", "false");
+    });
+    versionHistoryModal?.addEventListener("click", (e) => {
+      if (e.target === versionHistoryModal) versionHistoryModal.setAttribute("data-open", "false");
+    });
+    saveSnapshotNowBtn?.addEventListener("click", async () => {
+      const p = projects.find(item => item.id === activeProjectId);
+      if (!p) return;
+      soundEngine.click();
+      await storage.saveVersionSnapshot(p.id, p.title, editor.getText(), "manual");
+      await renderVersionHistory();
+    });
+
+    function exportProjectBackup() {
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        app: "StillRoom",
+        folders,
+        drafts: projects.map(p => ({
+          id: p.id,
+          title: p.title,
+          content: p.id === activeProjectId ? editor.getText() : p.content,
+          folderId: p.folderId || null,
+          updatedAt: p.updatedAt,
+        })),
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `stillroom-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Track active typing time ONLY when user is genuinely engaged with the editor
     activeTimerInterval = setInterval(() => {
       const now = Date.now();
-      if (now - lastActivityTime < 3000) {
-        activeSeconds += 1;
+      const isFocused = document.activeElement === editor.textEl && document.visibilityState === "visible";
+      if (isFocused && activeProjectId && now - lastActivityTime < 3000) {
+        getPendingBucket(activeProjectId).activeSeconds += 1;
       }
     }, 1000);
 

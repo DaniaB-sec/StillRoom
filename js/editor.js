@@ -89,8 +89,22 @@ export class TypewriterEditor {
     this.textEl.addEventListener("beforeinput", (e) => this.handleBeforeInput(e));
     this.textEl.addEventListener("keydown", (e) => this.handleKeyDown(e));
     this.textEl.addEventListener("cut", (e) => this.handleCut(e));
+    this.textEl.addEventListener("paste", (e) => this.handlePaste(e));
     this.textEl.addEventListener("drop", (e) => {
-      if (this.config.noBackspace) e.preventDefault();
+      if (this.config.noBackspace) {
+        e.preventDefault();
+        this.sound.blocked();
+      }
+    });
+    this.textEl.addEventListener("pointerup", () => {
+      if (this.config.noBackspace) {
+        requestAnimationFrame(() => this.enforceForwardOnlySelection());
+      }
+    });
+    this.textEl.addEventListener("focus", () => {
+      if (this.config.noBackspace) {
+        this.enforceForwardOnlySelection();
+      }
     });
 
     document.addEventListener("selectionchange", () => {
@@ -124,20 +138,9 @@ export class TypewriterEditor {
   }
 
   loadState() {
-    let savedText = "";
-    try {
-      const data = localStorage.getItem("typelo:page");
-      if (data) {
-        const parsed = JSON.parse(data);
-        if (parsed && typeof parsed.text === "string" && parsed.text.trim().length > 0) {
-          savedText = parsed.text;
-        }
-      }
-    } catch (e) {
-      console.warn("Could not read localStorage:", e);
-    }
-
-    const initial = savedText && savedText.trim().length > 0 ? savedText : INITIAL_TEXT;
+    // Manuscript content is managed per-draft by StillRoomStorage + home.html.
+    // Keep initial placeholder only until the active draft is loaded.
+    const initial = INITIAL_TEXT;
     this.textEl.value = initial;
     this.lastTextValue = initial;
     this.textEl.setSelectionRange(initial.length, initial.length);
@@ -148,23 +151,18 @@ export class TypewriterEditor {
   }
 
   saveState() {
-    if (this.onSaveStateChange) this.onSaveStateChange("saving");
-    if (this.saveTimeout) clearTimeout(this.saveTimeout);
-
-    this.saveTimeout = setTimeout(() => {
-      try {
-        const payload = {
-          text: this.textEl.value,
+    // Persist settings only; manuscript text is saved per-draft by home.html
+    try {
+      localStorage.setItem(
+        "typelo:page",
+        JSON.stringify({
           settings: this.config,
           updatedAt: new Date().toISOString(),
-        };
-        localStorage.setItem("typelo:page", JSON.stringify(payload));
-        if (this.onSaveStateChange) this.onSaveStateChange("saved-local");
-      } catch (err) {
-        console.error("Save error:", err);
-        if (this.onSaveStateChange) this.onSaveStateChange("error");
-      }
-    }, 500);
+        })
+      );
+    } catch (err) {
+      console.warn("Could not save settings locally:", err);
+    }
   }
 
   recalculateLayout() {
@@ -365,6 +363,19 @@ export class TypewriterEditor {
       e.preventDefault();
       this.sound.blocked();
     }
+  }
+
+  handlePaste(e) {
+    if (!this.config.noBackspace) return;
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData)?.getData("text");
+    if (!text) return;
+    const len = this.textEl.value.length;
+    this.textEl.setSelectionRange(len, len);
+    this.textEl.setRangeText(text, len, len, "end");
+    this.textEl.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertFromPaste", data: text })
+    );
   }
 
   handleInput(e) {

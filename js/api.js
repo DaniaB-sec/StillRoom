@@ -319,28 +319,18 @@ export class ApiClient {
       config.body = JSON.stringify(config.body);
     }
 
-    try {
-      const res = await fetch(path, config);
-      if (res.status === 404 || res.status === 405) {
-        return handleStaticApi(path, options);
-      }
-      const contentType = res.headers.get("content-type") || "";
-      let data = {};
-      if (contentType.includes("application/json")) {
-        data = await res.json();
-      }
-
-      if (!res.ok) {
-        throw new Error(data.error || `Request failed with status ${res.status}`);
-      }
-
-      return data;
-    } catch (err) {
-      if (err instanceof TypeError) {
-        return handleStaticApi(path, options);
-      }
-      throw err;
+    const res = await fetch(path, config);
+    const contentType = res.headers.get("content-type") || "";
+    let data = {};
+    if (contentType.includes("application/json")) {
+      data = await res.json();
     }
+
+    if (!res.ok) {
+      throw new Error(data.error || `Request failed with status ${res.status}`);
+    }
+
+    return data;
   }
 
   // Auth

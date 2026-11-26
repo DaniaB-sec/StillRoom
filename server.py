@@ -16,7 +16,8 @@ import sqlite3
 import hashlib
 import secrets
 import mimetypes
-from datetime import datetime, date
+import time
+from datetime import datetime, date, timedelta
 from urllib.parse import urlparse, parse_qs
 from http.cookies import SimpleCookie
 from http.server import HTTPServer, SimpleHTTPRequestHandler
@@ -24,6 +25,10 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 PORT = 8080
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "typewrite.db")
+LOGIN_ATTEMPTS = {}  # key -> [timestamps]
+LOGIN_WINDOW_SECS = 60
+LOGIN_MAX_FAILURES = 5
+SESSION_MAX_AGE_DAYS = 30
 
 # Register custom MIME types
 mimetypes.add_type("application/javascript", ".js")
@@ -204,7 +209,6 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(content)))
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
 
         if set_cookie:
@@ -220,6 +224,30 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
 
         self.end_headers()
         self.wfile.write(content)
+
+    # Helper: verify resource ownership
+    def authorize_resource(self, row, user):
+        if not row:
+            return False, 404, "Resource not found"
+        owner_id = row["user_id"]
+        if owner_id is not None:
+            if not user:
+                return False, 401, "Authentication required"
+            if owner_id != user["id"]:
+                return False, 403, "Forbidden: you do not have access to this resource"
+        elif user is not None:
+            return False, 403, "Forbidden: resource does not belong to your account"
+        return True, 200, None
+
+    # Helper: verify folder ownership when linking a project
+    def verify_folder_owner(self, cursor, folder_id, user_id):
+        if folder_id is None:
+            return True
+        cursor.execute("SELECT user_id FROM folders WHERE id = ?", (folder_id,))
+        fld = cursor.fetchone()
+        if not fld:
+            return False
+        return fld["user_id"] == user_id
 
     # Helper: get current authenticated user
     def get_current_user(self):
@@ -240,7 +268,7 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             cursor = conn.cursor()
             cursor.execute(
                 """
-                SELECT u.* FROM users u
+                SELECT u.*, s.created_at AS session_created_at FROM users u
                 JOIN auth_sessions s ON u.id = s.user_id
                 WHERE s.token = ?
                 """,
@@ -248,7 +276,17 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             )
             row = cursor.fetchone()
             if row:
-                return dict(row)
+                try:
+                    created_dt = datetime.fromisoformat(str(row["session_created_at"]).replace(" ", "T"))
+                    if datetime.utcnow() - created_dt > timedelta(days=SESSION_MAX_AGE_DAYS):
+                        cursor.execute("DELETE FROM auth_sessions WHERE token = ?", (token,))
+                        conn.commit()
+                        return None
+                except Exception:
+                    pass
+                user_dict = dict(row)
+                user_dict.pop("session_created_at", None)
+                return user_dict
         return None
 
     # Handle all GET requests
@@ -432,14 +470,17 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                 cursor = conn.cursor()
                 cursor.execute("SELECT * FROM projects WHERE id = ?", (project_id,))
                 row = cursor.fetchone()
-                if not row:
-                    self.send_json({"error": "Project not found"}, status=404)
+                ok, err_status, err_msg = self.authorize_resource(row, user)
+                if not ok:
+                    self.send_json({"error": err_msg}, status=err_status)
                     return
                 self.send_json({
                     "project": {
                         "id": row["id"],
                         "title": row["title"],
                         "content": row["content"],
+                        "folderId": row["folder_id"],
+                        "customTitle": bool(row["custom_title"]),
                         "targetDate": row["target_date"],
                         "wordGoal": row["word_goal"],
                         "createdAt": row["created_at"],
@@ -792,15 +833,28 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
         elif path == "/api/auth/login":
             email = (body.get("email") or "").strip().lower()
             password = body.get("password") or ""
+            client_ip = self.client_address[0] if self.client_address else "local"
+            rate_key = f"{client_ip}:{email}"
+            now_ts = time.time()
+            recent = [t for t in LOGIN_ATTEMPTS.get(rate_key, []) if now_ts - t < LOGIN_WINDOW_SECS]
+            LOGIN_ATTEMPTS[rate_key] = recent
+            if len(recent) >= LOGIN_MAX_FAILURES:
+                self.send_json(
+                    {"error": "Too many login attempts. Please wait a minute and try again."},
+                    status=429
+                )
+                return
 
             with get_db() as conn:
                 cursor = conn.cursor()
                 cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
                 user = cursor.fetchone()
                 if not user or not verify_password(password, user["password_hash"], user["salt"]):
+                    LOGIN_ATTEMPTS[rate_key].append(now_ts)
                     self.send_json({"error": "Invalid email or password. Please try again."}, status=401)
                     return
 
+                LOGIN_ATTEMPTS.pop(rate_key, None)
                 token = secrets.token_urlsafe(32)
                 cursor.execute(
                     "INSERT INTO auth_sessions (token, user_id) VALUES (?, ?)",
@@ -866,12 +920,15 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             user = self.get_current_user()
             user_id = user["id"] if user else None
             title = (body.get("title") or "New Draft").strip()
-            content = body.get("content") or "What are we writing today?\n\n"
+            content = body.get("content") if body.get("content") is not None else "What are we writing today?\n\n"
             folder_id = body.get("folderId")
             proj_id = "proj_" + secrets.token_hex(6)
 
             with get_db() as conn:
                 cursor = conn.cursor()
+                if folder_id is not None and not self.verify_folder_owner(cursor, folder_id, user_id):
+                    self.send_json({"error": "Forbidden: invalid project folder"}, status=403)
+                    return
                 cursor.execute(
                     """
                     INSERT INTO projects (id, user_id, title, content, folder_id, sort_order, custom_title)
@@ -899,9 +956,26 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             })
 
         elif path == "/api/projects/reorder":
+            user = self.get_current_user()
+            user_id = user["id"] if user else None
             order = body.get("order") or []
             with get_db() as conn:
                 cursor = conn.cursor()
+                for item in order:
+                    pid = item.get("id") if isinstance(item, dict) else item
+                    fid = item.get("folderId") if isinstance(item, dict) else None
+                    if not isinstance(pid, str):
+                        continue
+                    cursor.execute("SELECT * FROM projects WHERE id = ?", (pid,))
+                    ok, err_status, err_msg = self.authorize_resource(cursor.fetchone(), user)
+                    if not ok:
+                        self.send_json({"error": err_msg}, status=err_status)
+                        return
+                    if isinstance(item, dict) and "folderId" in item and fid is not None:
+                        if not self.verify_folder_owner(cursor, fid, user_id):
+                            self.send_json({"error": "Forbidden: cannot move draft to another user's folder"}, status=403)
+                            return
+
                 for idx, item in enumerate(order):
                     if isinstance(item, dict):
                         pid = item.get("id")
@@ -950,9 +1024,18 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             })
 
         elif path == "/api/folders/reorder":
+            user = self.get_current_user()
             order = body.get("order") or []
             with get_db() as conn:
                 cursor = conn.cursor()
+                for fid in order:
+                    if not isinstance(fid, str):
+                        continue
+                    cursor.execute("SELECT * FROM folders WHERE id = ?", (fid,))
+                    ok, err_status, err_msg = self.authorize_resource(cursor.fetchone(), user)
+                    if not ok:
+                        self.send_json({"error": err_msg}, status=err_status)
+                        return
                 for idx, fid in enumerate(order):
                     if isinstance(fid, str):
                         cursor.execute(
@@ -966,13 +1049,19 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             user = self.get_current_user()
             user_id = user["id"] if user else None
             project_id = body.get("projectId")
-            added = int(body.get("wordsAdded", 0))
-            deleted = int(body.get("wordsDeleted", 0))
-            active_secs = int(body.get("activeSeconds", 0))
+            added = max(0, int(body.get("wordsAdded", 0)))
+            deleted = max(0, int(body.get("wordsDeleted", 0)))
+            active_secs = max(0, int(body.get("activeSeconds", 0)))
             today_str = date.today().isoformat()
 
             with get_db() as conn:
                 cursor = conn.cursor()
+                if project_id:
+                    cursor.execute("SELECT * FROM projects WHERE id = ?", (project_id,))
+                    ok, err_status, err_msg = self.authorize_resource(cursor.fetchone(), user)
+                    if not ok:
+                        self.send_json({"error": err_msg}, status=err_status)
+                        return
                 cursor.execute(
                     """
                     INSERT INTO writing_stats (user_id, project_id, date, active_seconds, words_added, words_deleted)
@@ -1036,6 +1125,7 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
     # --------------------------------------------------------------------------
     def handle_update_project(self, project_id):
         user = self.get_current_user()
+        user_id = user["id"] if user else None
         body = self.read_json_body()
         title = body.get("title")
         content = body.get("content")
@@ -1046,9 +1136,15 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             cursor = conn.cursor()
             cursor.execute("SELECT * FROM projects WHERE id = ?", (project_id,))
             proj = cursor.fetchone()
-            if not proj:
-                self.send_json({"error": "Project not found"}, status=404)
+            ok, err_status, err_msg = self.authorize_resource(proj, user)
+            if not ok:
+                self.send_json({"error": err_msg}, status=err_status)
                 return
+
+            if "folderId" in body and body.get("folderId") is not None:
+                if not self.verify_folder_owner(cursor, body.get("folderId"), user_id):
+                    self.send_json({"error": "Forbidden: cannot move draft to another user's folder"}, status=403)
+                    return
 
             updates = []
             params = []
@@ -1085,12 +1181,14 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
         self.send_json({"success": True})
 
     def handle_update_folder(self, folder_id):
+        user = self.get_current_user()
         body = self.read_json_body()
         with get_db() as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT * FROM folders WHERE id = ?", (folder_id,))
-            if not cursor.fetchone():
-                self.send_json({"error": "Folder not found"}, status=404)
+            ok, err_status, err_msg = self.authorize_resource(cursor.fetchone(), user)
+            if not ok:
+                self.send_json({"error": err_msg}, status=err_status)
                 return
             updates = []
             params = []
@@ -1107,8 +1205,14 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
         self.send_json({"success": True})
 
     def handle_delete_folder(self, folder_id):
+        user = self.get_current_user()
         with get_db() as conn:
             cursor = conn.cursor()
+            cursor.execute("SELECT * FROM folders WHERE id = ?", (folder_id,))
+            ok, err_status, err_msg = self.authorize_resource(cursor.fetchone(), user)
+            if not ok:
+                self.send_json({"error": err_msg}, status=err_status)
+                return
             cursor.execute("UPDATE projects SET folder_id = NULL WHERE folder_id = ?", (folder_id,))
             cursor.execute("DELETE FROM folders WHERE id = ?", (folder_id,))
             conn.commit()
@@ -1120,6 +1224,11 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
 
         with get_db() as conn:
             cursor = conn.cursor()
+            cursor.execute("SELECT * FROM projects WHERE id = ?", (project_id,))
+            ok, err_status, err_msg = self.authorize_resource(cursor.fetchone(), user)
+            if not ok:
+                self.send_json({"error": err_msg}, status=err_status)
+                return
             # Ensure at least 1 project remains
             if user_id:
                 cursor.execute("SELECT COUNT(*) as cnt FROM projects WHERE user_id = ?", (user_id,))
@@ -1136,9 +1245,8 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
 
         self.send_json({"success": True})
 
-    # Support End Headers with Range, CORS, and Cache-Control
+    # Support End Headers with Range and Cache-Control
     def end_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
         super().end_headers()
@@ -1153,7 +1261,7 @@ def run():
         except ValueError:
             pass
 
-    server_address = ("", port)
+    server_address = ("127.0.0.1", port)
     httpd = HTTPServer(server_address, TypeWriteHandler)
     print(f"Type&Write server running at: http://localhost:{port}/")
     print(f"Database: {DB_PATH}")
