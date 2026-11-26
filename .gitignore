@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
 typewrite.db
+uploads/
 .DS_Store

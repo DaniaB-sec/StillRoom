@@ -22,6 +22,13 @@ from urllib.parse import urlparse, parse_qs
 from http.cookies import SimpleCookie
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
+from library_backend import (
+    init_library_schema,
+    create_daily_pages_for_user,
+    ensure_user_library_migrated,
+    handle_library_request,
+)
+
 PORT = 8080
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "typewrite.db")
@@ -124,6 +131,7 @@ def init_db():
         if "custom_title" not in existing_cols:
             cursor.execute("ALTER TABLE projects ADD COLUMN custom_title INTEGER DEFAULT 0")
         conn.commit()
+        init_library_schema(conn)
 
 
 # ==============================================================================
@@ -312,6 +320,10 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             self.path = "/onboarding.html"
         elif path in ("/dashboard", "/dashboard/"):
             self.path = "/dashboard.html"
+        elif path in ("/library", "/library/"):
+            self.path = "/library.html"
+        elif path in ("/project", "/project/"):
+            self.path = "/project.html"
 
         super().do_GET()
 
@@ -339,6 +351,9 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             folder_id = path.split("/api/folders/")[1].strip("/")
             self.handle_update_folder(folder_id)
             return
+        elif path.startswith("/api/library"):
+            if handle_library_request(self, "PUT", path, parse_qs(parsed.query), self.read_json_body(), self.get_current_user(), BASE_DIR, get_db):
+                return
 
         self.send_error(404, "Not Found")
 
@@ -355,6 +370,9 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             folder_id = path.split("/api/folders/")[1].strip("/")
             self.handle_delete_folder(folder_id)
             return
+        elif path.startswith("/api/library"):
+            if handle_library_request(self, "DELETE", path, parse_qs(parsed.query), None, self.get_current_user(), BASE_DIR, get_db):
+                return
 
         self.send_error(404, "Not Found")
 
@@ -371,6 +389,12 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
     # --------------------------------------------------------------------------
     def handle_api_get(self, path, parsed):
         user = self.get_current_user()
+
+        if path.startswith("/api/library") or path.startswith("/api/uploads/"):
+            if handle_library_request(self, "GET", path, parse_qs(parsed.query), None, user, BASE_DIR, get_db):
+                return
+            self.send_json({"error": "Not found"}, status=404)
+            return
 
         if path == "/api/auth/me":
             if not user:
@@ -395,17 +419,34 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
 
         elif path == "/api/projects":
             user_id = user["id"] if user else None
+            qs = parse_qs(parsed.query)
+            library_id = (qs.get("library") or [None])[0]
             with get_db() as conn:
                 cursor = conn.cursor()
-                if user_id:
+                lib_row = None
+                if library_id:
+                    if not user_id:
+                        self.send_json({"error": "Unauthorized"}, status=401)
+                        return
+                    ensure_user_library_migrated(conn, user_id)
+                    cursor.execute("SELECT * FROM library_projects WHERE id = ?", (library_id,))
+                    lib_row = cursor.fetchone()
+                    if not lib_row:
+                        self.send_json({"error": "Library project not found"}, status=404)
+                        return
+                    if lib_row["user_id"] != user_id:
+                        self.send_json({"error": "Forbidden"}, status=403)
+                        return
+                    cursor.execute(
+                        "SELECT * FROM projects WHERE user_id = ? AND library_project_id = ? ORDER BY COALESCE(sort_order, 0) ASC, updated_at DESC",
+                        (user_id, library_id)
+                    )
+                elif user_id:
+                    ensure_user_library_migrated(conn, user_id)
                     cursor.execute(
                         "SELECT * FROM projects WHERE user_id = ? ORDER BY COALESCE(sort_order, 0) ASC, updated_at DESC",
                         (user_id,)
                     )
-                    cursor.execute(
-                        "SELECT * FROM folders WHERE user_id = ? ORDER BY COALESCE(sort_order, 0) ASC, created_at ASC",
-                        (user_id,)
-                    ) if False else None
                 else:
                     cursor.execute(
                         "SELECT * FROM projects WHERE user_id IS NULL ORDER BY COALESCE(sort_order, 0) ASC, updated_at DESC"
@@ -415,18 +456,29 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                 # If no projects exist, create a default project
                 if not rows:
                     default_id = "proj_" + secrets.token_hex(6)
+                    if lib_row and lib_row["is_daily_pages"]:
+                        default_title = datetime.now().strftime("%b %d, %Y").replace(" 0", " ")
+                        default_content = ""
+                    else:
+                        default_title = "New Draft"
+                        default_content = "What are we writing today?\n\n"
                     cursor.execute(
                         """
-                        INSERT INTO projects (id, user_id, title, content)
-                        VALUES (?, ?, ?, ?)
+                        INSERT INTO projects (id, user_id, title, content, library_project_id)
+                        VALUES (?, ?, ?, ?, ?)
                         """,
-                        (default_id, user_id, "New Draft", "What are we writing today?\n\n")
+                        (default_id, user_id, default_title, default_content, library_id)
                     )
                     conn.commit()
                     cursor.execute("SELECT * FROM projects WHERE id = ?", (default_id,))
                     rows = cursor.fetchall()
 
-                if user_id:
+                if library_id and user_id:
+                    cursor.execute(
+                        "SELECT * FROM folders WHERE user_id = ? AND library_project_id = ? ORDER BY COALESCE(sort_order, 0) ASC, created_at ASC",
+                        (user_id, library_id)
+                    )
+                elif user_id:
                     cursor.execute(
                         "SELECT * FROM folders WHERE user_id = ? ORDER BY COALESCE(sort_order, 0) ASC, created_at ASC",
                         (user_id,)
@@ -445,6 +497,7 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                         "targetDate": r["target_date"],
                         "wordGoal": r["word_goal"],
                         "folderId": r["folder_id"],
+                        "libraryProjectId": r["library_project_id"] if "library_project_id" in r.keys() else None,
                         "sortOrder": r["sort_order"] or 0,
                         "customTitle": bool(r["custom_title"]),
                         "createdAt": r["created_at"],
@@ -456,6 +509,7 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                     {
                         "id": f["id"],
                         "name": f["name"],
+                        "libraryProjectId": f["library_project_id"] if "library_project_id" in f.keys() else None,
                         "sortOrder": f["sort_order"] or 0,
                         "isCollapsed": bool(f["is_collapsed"]),
                         "createdAt": f["created_at"],
@@ -765,6 +819,12 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
     def handle_api_post(self, path):
         body = self.read_json_body()
 
+        if path.startswith("/api/library"):
+            if handle_library_request(self, "POST", path, {}, body, self.get_current_user(), BASE_DIR, get_db):
+                return
+            self.send_json({"error": "Not found"}, status=404)
+            return
+
         if path == "/api/auth/signup":
             email = (body.get("email") or "").strip().lower()
             password = body.get("password") or ""
@@ -800,13 +860,15 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                         (token, user_id)
                     )
                     # Create first project draft with "What are we writing today?"
+                    daily_lib_id = create_daily_pages_for_user(conn, user_id)
                     first_proj_id = "proj_" + secrets.token_hex(6)
+                    today_label = datetime.now().strftime("%b %d, %Y").replace(" 0", " ")
                     cursor.execute(
                         """
-                        INSERT INTO projects (id, user_id, title, content)
-                        VALUES (?, ?, ?, ?)
+                        INSERT INTO projects (id, user_id, title, content, library_project_id)
+                        VALUES (?, ?, ?, ?, ?)
                         """,
-                        (first_proj_id, user_id, "First Page", "What are we writing today?\n\n")
+                        (first_proj_id, user_id, today_label, "What are we writing today?\n\n", daily_lib_id)
                     )
                     cursor.execute(
                         "UPDATE users SET last_active_project_id = ? WHERE id = ?",
@@ -861,8 +923,9 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                     (token, user["id"])
                 )
                 conn.commit()
+                ensure_user_library_migrated(conn, user["id"])
 
-            redirect = "/onboarding.html" if not user["onboarded"] else "/home.html"
+            redirect = "/onboarding.html" if not user["onboarded"] else "/library.html"
             self.send_json(
                 {
                     "success": True,
@@ -914,7 +977,7 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                 )
                 conn.commit()
 
-            self.send_json({"success": True, "redirectTo": "/home.html"})
+            self.send_json({"success": True, "redirectTo": "/library.html"})
 
         elif path == "/api/projects":
             user = self.get_current_user()
@@ -922,19 +985,29 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             title = (body.get("title") or "New Draft").strip()
             content = body.get("content") if body.get("content") is not None else "What are we writing today?\n\n"
             folder_id = body.get("folderId")
+            library_project_id = body.get("libraryProjectId")
             proj_id = "proj_" + secrets.token_hex(6)
 
             with get_db() as conn:
                 cursor = conn.cursor()
+                if library_project_id is not None:
+                    if not user_id:
+                        self.send_json({"error": "Unauthorized"}, status=401)
+                        return
+                    cursor.execute("SELECT user_id FROM library_projects WHERE id = ?", (library_project_id,))
+                    lib_row = cursor.fetchone()
+                    if not lib_row or lib_row["user_id"] != user_id:
+                        self.send_json({"error": "Forbidden: invalid library project"}, status=403)
+                        return
                 if folder_id is not None and not self.verify_folder_owner(cursor, folder_id, user_id):
                     self.send_json({"error": "Forbidden: invalid project folder"}, status=403)
                     return
                 cursor.execute(
                     """
-                    INSERT INTO projects (id, user_id, title, content, folder_id, sort_order, custom_title)
-                    VALUES (?, ?, ?, ?, ?, 0, 0)
+                    INSERT INTO projects (id, user_id, title, content, folder_id, library_project_id, sort_order, custom_title)
+                    VALUES (?, ?, ?, ?, ?, ?, 0, 0)
                     """,
-                    (proj_id, user_id, title, content, folder_id)
+                    (proj_id, user_id, title, content, folder_id, library_project_id)
                 )
                 if user_id:
                     cursor.execute(
@@ -950,6 +1023,7 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                     "title": title,
                     "content": content,
                     "folderId": folder_id,
+                    "libraryProjectId": library_project_id,
                     "sortOrder": 0,
                     "customTitle": False,
                 }
@@ -997,9 +1071,19 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             user = self.get_current_user()
             user_id = user["id"] if user else None
             name = (body.get("name") or "New Project").strip()
+            library_project_id = body.get("libraryProjectId")
             folder_id = "fld_" + secrets.token_hex(6)
             with get_db() as conn:
                 cursor = conn.cursor()
+                if library_project_id is not None:
+                    if not user_id:
+                        self.send_json({"error": "Unauthorized"}, status=401)
+                        return
+                    cursor.execute("SELECT user_id FROM library_projects WHERE id = ?", (library_project_id,))
+                    lib_row = cursor.fetchone()
+                    if not lib_row or lib_row["user_id"] != user_id:
+                        self.send_json({"error": "Forbidden: invalid library project"}, status=403)
+                        return
                 cursor.execute(
                     "SELECT COALESCE(MAX(sort_order), -1) + 1 as next_order FROM folders WHERE user_id IS ?",
                     (user_id,)
@@ -1007,10 +1091,10 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                 next_order = cursor.fetchone()["next_order"]
                 cursor.execute(
                     """
-                    INSERT INTO folders (id, user_id, name, sort_order, is_collapsed)
-                    VALUES (?, ?, ?, ?, 0)
+                    INSERT INTO folders (id, user_id, name, library_project_id, sort_order, is_collapsed)
+                    VALUES (?, ?, ?, ?, ?, 0)
                     """,
-                    (folder_id, user_id, name, next_order)
+                    (folder_id, user_id, name, library_project_id, next_order)
                 )
                 conn.commit()
             self.send_json({
@@ -1018,6 +1102,7 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                 "folder": {
                     "id": folder_id,
                     "name": name,
+                    "libraryProjectId": library_project_id,
                     "sortOrder": next_order,
                     "isCollapsed": False,
                 }

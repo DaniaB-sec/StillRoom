@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StillRoom — Your Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #1d1815;
+      --bg-surface: #26201c;
+      --bg-elevated: #2e2722;
+      --border-warm: rgba(236, 226, 210, 0.14);
+      --border-soft: rgba(236, 226, 210, 0.08);
+      --text-primary: #f3ece2;
+      --text-secondary: #cbbfae;
+      --text-muted: #988b7a;
+      --accent: #b46a47;
+      --accent-hover: #c97a54;
+      --parchment: #ece2d2;
+      --danger: #c45c52;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 10%, rgba(180, 106, 71, 0.09), transparent 45%),
+                  radial-gradient(circle at 80% 90%, rgba(107, 42, 36, 0.12), transparent 50%),
+                  var(--bg-primary);
+      color: var(--text-primary);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      padding-bottom: 64px;
+    }
+
+    .topbar {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-mark {
+      font-family: "Courier Prime", monospace;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--parchment);
+    }
+
+    .brand-sub {
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-warm);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      text-decoration: none;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-elevated);
+      border-color: rgba(236, 226, 210, 0.25);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fdf8f2;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(236, 226, 210, 0.06);
+      border-color: transparent;
+      color: var(--text-primary);
+    }
+
+    .btn-danger {
+      background: rgba(196, 92, 82, 0.15);
+      border-color: rgba(196, 92, 82, 0.4);
+      color: #f3b5ae;
+    }
+
+    .btn-danger:hover {
+      background: rgba(196, 92, 82, 0.25);
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 28px 0;
+    }
+
+    .hero-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .hero-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 2rem;
+      font-weight: 400;
+      color: var(--parchment);
+      margin-bottom: 4px;
+    }
+
+    .hero-greeting {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      color: var(--text-primary);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      width: 240px;
+      outline: none;
+      transition: border-color 0.18s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .library-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 22px;
+    }
+
+    .desk-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .desk-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(236, 226, 210, 0.28);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .desk-spine {
+      height: 10px;
+      width: 100%;
+    }
+
+    .desk-body {
+      padding: 20px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .desk-meta-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .type-badge {
+      font-family: "Courier Prime", monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--parchment);
+      background: rgba(236, 226, 210, 0.08);
+      border: 1px solid var(--border-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .daily-badge {
+      background: rgba(180, 106, 71, 0.2);
+      border-color: rgba(180, 106, 71, 0.4);
+      color: #f0c2a8;
+    }
+
+    .desk-card-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .icon-btn:hover {
+      background: rgba(236, 226, 210, 0.08);
+      color: var(--text-primary);
+    }
+
+    .desk-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.32rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .desk-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 18px;
+      flex: 1;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .desk-stats {
+      font-family: "Courier Prime", monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      margin-bottom: 14px;
+    }
+
+    .desk-footer {
+      display: flex;
+      gap: 8px;
+    }
+
+    .desk-footer .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 64px 24px;
+      border: 1px dashed var(--border-warm);
+      border-radius: 16px;
+      color: var(--text-secondary);
+      background: rgba(38, 32, 28, 0.5);
+    }
+
+    .empty-state h3 {
+      font-family: Georgia, serif;
+      font-weight: 400;
+      font-size: 1.3rem;
+      color: var(--parchment);
+      margin-bottom: 8px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 11, 9, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-title {
+      font-family: Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 400;
+      color: var(--parchment);
+      margin-bottom: 18px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-warm);
+      border-radius: 9px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .swatches {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .swatch.selected {
+      border-color: var(--parchment);
+      transform: scale(1.12);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .error-msg {
+      color: #f3b5ae;
+      font-size: 0.85rem;
+      margin-top: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./library.html">
+      <span class="brand-mark">StillRoom</span>
+      <span class="brand-sub">The Library</span>
+    </a>
+    <div class="topbar-actions">
+      <a class="btn" href="./dashboard.html">My Dashboard</a>
+      <button class="btn btn-ghost" id="logoutBtn" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero-row">
+      <div>
+        <h1 class="hero-title">Your Writing Cabinet</h1>
+        <p class="hero-greeting" id="greetingText">Opening your library…</p>
+      </div>
+      <div class="controls-row">
+        <input type="search" id="searchInput" class="search-input" placeholder="Search projects…" />
+        <button class="btn btn-primary" id="newProjectBtn" type="button">+ New Project</button>
+      </div>
+    </div>
+
+    <div id="libraryGrid" class="library-grid"></div>
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <h3>No projects match your search</h3>
+      <p>Try another title, or create a new project desk for your next piece.</p>
+    </div>
+  </main>
+
+  <!-- Create / Edit Project Modal -->
+  <div class="modal-backdrop" id="projectModal">
+    <div class="modal-card">
+      <h2 class="modal-title" id="modalTitle">New Project</h2>
+      <form id="projectForm">
+        <input type="hidden" id="editProjectId" />
+        <div class="field">
+          <label for="projTitle">Title</label>
+          <input type="text" id="projTitle" required placeholder="e.g., The Glass Conservatory" />
+        </div>
+        <div class="field">
+          <label for="projType">Project Type</label>
+          <select id="projType">
+            <option value="Novel">Novel</option>
+            <option value="Short Story">Short Story</option>
+            <option value="Screenplay">Screenplay</option>
+            <option value="Poetry">Poetry</option>
+            <option value="Research">Research</option>
+            <option value="Personal Writing">Personal Writing</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="projDesc">Description</label>
+          <textarea id="projDesc" rows="3" placeholder="A brief note about this project…"></textarea>
+        </div>
+        <div class="field">
+          <label>Spine Color</label>
+          <div class="swatches" id="colorSwatches"></div>
+        </div>
+        <div class="error-msg" id="modalError"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveModalBtn">Create Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" id="deleteModal">
+    <div class="modal-card">
+      <h2 class="modal-title">Remove Project?</h2>
+      <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 12px;">
+        Are you sure you want to delete <strong id="deleteTargetName" style="color: var(--parchment);"></strong>?
+        This will permanently remove all manuscripts, characters, worldbuilding notes, timelines, and inspiration inside it.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Keep Project</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { ApiClient } from "./js/api.js";
+
+    const COVER_COLORS = ["#6b2a24", "#4a332a", "#3d4a3a", "#324354", "#6b5335", "#51384a", "#7b432b"];
+    let selectedColor = COVER_COLORS[0];
+    let projects = [];
+    let deleteTargetId = null;
+
+    const gridEl = document.getElementById("libraryGrid");
+    const emptyEl = document.getElementById("emptyState");
+    const searchEl = document.getElementById("searchInput");
+    const greetingEl = document.getElementById("greetingText");
+
+    const projectModal = document.getElementById("projectModal");
+    const projectForm = document.getElementById("projectForm");
+    const editIdEl = document.getElementById("editProjectId");
+    const titleEl = document.getElementById("projTitle");
+    const typeEl = document.getElementById("projType");
+    const descEl = document.getElementById("projDesc");
+    const modalErrorEl = document.getElementById("modalError");
+
+    const deleteModal = document.getElementById("deleteModal");
+    const deleteNameEl = document.getElementById("deleteTargetName");
+
+    function renderSwatches() {
+      const container = document.getElementById("colorSwatches");
+      container.innerHTML = "";
+      COVER_COLORS.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch" + (c === selectedColor ? " selected" : "");
+        btn.style.background = c;
+        btn.setAttribute("aria-label", `Select color ${c}`);
+        btn.addEventListener("click", () => {
+          selectedColor = c;
+          renderSwatches();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function formatUpdated(iso) {
+      if (!iso) return "Just now";
+      const d = new Date(iso.replace(" ", "T"));
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderProjects(list) {
+      gridEl.innerHTML = "";
+      if (!list.length) {
+        emptyEl.style.display = "block";
+        return;
+      }
+      emptyEl.style.display = "none";
+
+      list.forEach((proj) => {
+        const card = document.createElement("article");
+        card.className = "desk-card";
+        const count = proj.manuscriptCount || 0;
+        const countLabel = proj.isDailyPages
+          ? `${count} ${count === 1 ? "page" : "pages"}`
+          : `${count} ${count === 1 ? "manuscript" : "manuscripts"}`;
+
+        card.innerHTML = `
+          <div class="desk-spine" style="background:${escapeHtml(proj.coverColor || "#6b2a24")}"></div>
+          <div class="desk-body">
+            <div class="desk-meta-top">
+              <span class="type-badge ${proj.isDailyPages ? "daily-badge" : ""}">
+                ${proj.isDailyPages ? "Daily Pages" : escapeHtml(proj.projectType || "Novel")}
+              </span>
+              <div class="desk-card-actions">
+                <button class="icon-btn edit-btn" type="button" title="Edit project">✎</button>
+                <button class="icon-btn del-btn" type="button" title="Delete project">✕</button>
+              </div>
+            </div>
+            <h2 class="desk-title">${escapeHtml(proj.title)}</h2>
+            <p class="desk-desc">${escapeHtml(proj.description || "A quiet space waiting for your next words.")}</p>
+            <div class="desk-stats">
+              <span>${countLabel}</span>
+              <span>Updated ${formatUpdated(proj.updatedAt)}</span>
+            </div>
+            <div class="desk-footer">
+              <a class="btn btn-primary" href="./home.html?library=${encodeURIComponent(proj.id)}">Open Desk</a>
+              ${proj.isDailyPages ? "" : `<a class="btn" href="./project.html?id=${encodeURIComponent(proj.id)}">Workspace</a>`}
+            </div>
+          </div>
+        `;
+
+        card.querySelector(".edit-btn").addEventListener("click", () => openEditModal(proj));
+        card.querySelector(".del-btn").addEventListener("click", () => openDeleteModal(proj));
+        gridEl.appendChild(card);
+      });
+    }
+
+    function openCreateModal() {
+      editIdEl.value = "";
+      document.getElementById("modalTitle").textContent = "New Project";
+      document.getElementById("saveModalBtn").textContent = "Create Project";
+      titleEl.value = "";
+      typeEl.value = "Novel";
+      typeEl.disabled = false;
+      descEl.value = "";
+      selectedColor = COVER_COLORS[0];
+      modalErrorEl.style.display = "none";
+      renderSwatches();
+      projectModal.classList.add("open");
+      titleEl.focus();
+    }
+
+    function openEditModal(proj) {
+      editIdEl.value = proj.id;
+      document.getElementById("modalTitle").textContent = "Edit Project";
+      document.getElementById("saveModalBtn").textContent = "Save Changes";
+      titleEl.value = proj.title || "";
+      typeEl.value = proj.projectType || "Novel";
+      typeEl.disabled = !!proj.isDailyPages;
+      descEl.value = proj.description || "";
+      selectedColor = proj.coverColor || COVER_COLORS[0];
+      modalErrorEl.style.display = "none";
+      renderSwatches();
+      projectModal.classList.add("open");
+      titleEl.focus();
+    }
+
+    function openDeleteModal(proj) {
+      deleteTargetId = proj.id;
+      deleteNameEl.textContent = proj.title;
+      deleteModal.classList.add("open");
+    }
+
+    async function loadLibrary(query = "") {
+      const data = await ApiClient.getLibraryProjects(query);
+      projects = data.projects || [];
+      renderProjects(projects);
+    }
+
+    document.getElementById("newProjectBtn").addEventListener("click", openCreateModal);
+    document.getElementById("cancelModalBtn").addEventListener("click", () => projectModal.classList.remove("open"));
+    document.getElementById("cancelDeleteBtn").addEventListener("click", () => deleteModal.classList.remove("open"));
+
+    projectForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      modalErrorEl.style.display = "none";
+      const payload = {
+        title: titleEl.value.trim(),
+        projectType: typeEl.value,
+        description: descEl.value.trim(),
+        coverColor: selectedColor,
+      };
+      try {
+        if (editIdEl.value) {
+          await ApiClient.updateLibraryProject(editIdEl.value, payload);
+        } else {
+          await ApiClient.createLibraryProject(payload);
+        }
+        projectModal.classList.remove("open");
+        await loadLibrary(searchEl.value.trim());
+      } catch (err) {
+        modalErrorEl.textContent = err.message || "Could not save project.";
+        modalErrorEl.style.display = "block";
+      }
+    });
+
+    document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
+      if (!deleteTargetId) return;
+      await ApiClient.deleteLibraryProject(deleteTargetId);
+      deleteTargetId = null;
+      deleteModal.classList.remove("open");
+      await loadLibrary(searchEl.value.trim());
+    });
+
+    let searchTimer = null;
+    searchEl.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadLibrary(searchEl.value.trim()), 180);
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await ApiClient.logout();
+      window.location.href = "./login.html";
+    });
+
+    (async () => {
+      try {
+        const me = await ApiClient.getMe();
+        if (!me.authenticated) {
+          window.location.href = "./login.html";
+          return;
+        }
+        greetingEl.textContent = me.greeting?.greeting || `Welcome back, ${me.user?.displayName || "Writer"}.`;
+        await loadLibrary();
+      } catch (err) {
+        window.location.href = "./login.html";
+      }
+    })();
+  </script>
+</body>
+</html>

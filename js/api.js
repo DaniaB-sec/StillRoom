@@ -16,6 +16,21 @@ function loadStore() {
   } catch (_) {}
   const initial = {
     user: null,
+    libraryProjects: [
+      {
+        id: "lib_daily_local",
+        title: "Daily Pages",
+        description: "A quiet space for daily writing, morning pages, and unhurried thoughts.",
+        projectType: "Personal Writing",
+        coverColor: "#4a332a",
+        coverImage: "",
+        isDailyPages: true,
+        enabledSections: ["manuscripts"],
+        manuscriptCount: 1,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ],
     folders: [],
     projects: [
       {
@@ -23,17 +38,58 @@ function loadStore() {
         title: "New Draft",
         content: "What are we writing today?\n\n",
         folderId: null,
+        libraryProjectId: "lib_daily_local",
         sortOrder: 0,
         customTitle: false,
         updatedAt: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       },
     ],
+    characters: [],
+    characterRelationships: [],
+    worldEntries: [],
+    worldReferences: [],
+    timelineEvents: [],
+    inspirationItems: [],
+    projectNotes: [],
     stats: {}, // { "YYYY-MM-DD": { activeSeconds, wordsAdded, wordsDeleted } }
     settings: null,
   };
   saveStore(initial);
   return initial;
+}
+
+function ensureStaticLibraryDefaults(store) {
+  if (!Array.isArray(store.libraryProjects)) {
+    store.libraryProjects = [
+      {
+        id: "lib_daily_local",
+        title: "Daily Pages",
+        description: "A quiet space for daily writing, morning pages, and unhurried thoughts.",
+        projectType: "Personal Writing",
+        coverColor: "#4a332a",
+        coverImage: "",
+        isDailyPages: true,
+        enabledSections: ["manuscripts"],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ];
+    (store.projects || []).forEach((p) => {
+      if (!p.libraryProjectId) p.libraryProjectId = "lib_daily_local";
+    });
+    saveStore(store);
+  }
+  store.characters ||= [];
+  store.characterRelationships ||= [];
+  store.worldEntries ||= [];
+  store.worldReferences ||= [];
+  store.timelineEvents ||= [];
+  store.inspirationItems ||= [];
+  store.projectNotes ||= [];
+  store.boardSections ||= [];
+  store.customEntries ||= [];
+  store.entityReferences ||= [];
 }
 
 function saveStore(store) {
@@ -62,6 +118,9 @@ function handleStaticApi(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   const body = options.body || {};
   const store = loadStore();
+  ensureStaticLibraryDefaults(store);
+  const [cleanPath, rawQuery] = path.split("?");
+  const params = new URLSearchParams(rawQuery || "");
 
   // Auth
   if (path === "/api/auth/me") {
@@ -103,7 +162,7 @@ function handleStaticApi(path, options = {}) {
       };
       saveStore(store);
     }
-    return { success: true, user: store.user, redirectTo: "./home.html" };
+    return { success: true, user: store.user, redirectTo: "./library.html" };
   }
   if (path === "/api/auth/logout" && method === "POST") {
     store.user = null;
@@ -117,19 +176,43 @@ function handleStaticApi(path, options = {}) {
     store.user.writingPurpose = body.writingPurpose || "creative";
     store.user.onboarded = true;
     saveStore(store);
-    return { success: true, redirectTo: "./home.html" };
+    return { success: true, redirectTo: "./library.html" };
   }
 
   // Projects & Folders
-  if (path === "/api/projects" && method === "GET") {
+  if (cleanPath === "/api/projects" && method === "GET") {
+    const libId = params.get("library");
+    if (libId) {
+      let projects = store.projects.filter((p) => p.libraryProjectId === libId);
+      const folders = store.folders.filter((f) => f.libraryProjectId === libId);
+      if (projects.length === 0) {
+        const lp = store.libraryProjects.find((l) => l.id === libId);
+        const p = {
+          id: "proj_" + Date.now().toString(36),
+          title: lp?.isDailyPages ? new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "New Draft",
+          content: lp?.isDailyPages ? "" : "What are we writing today?\n\n",
+          folderId: null,
+          libraryProjectId: libId,
+          sortOrder: 0,
+          customTitle: false,
+          updatedAt: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+        store.projects.unshift(p);
+        saveStore(store);
+        projects = [p];
+      }
+      return { projects, folders };
+    }
     return { projects: store.projects, folders: store.folders };
   }
-  if (path === "/api/projects" && method === "POST") {
+  if (cleanPath === "/api/projects" && method === "POST") {
     const p = {
       id: "proj_" + Date.now().toString(36),
       title: body.title || "New Draft",
-      content: body.content || "What are we writing today?\n\n",
+      content: body.content !== undefined ? body.content : "What are we writing today?\n\n",
       folderId: body.folderId || null,
+      libraryProjectId: body.libraryProjectId || null,
       sortOrder: 0,
       customTitle: false,
       updatedAt: new Date().toISOString(),
@@ -299,6 +382,265 @@ function handleStaticApi(path, options = {}) {
     };
   }
 
+  // Library static fallback
+  if (cleanPath === "/api/library" && method === "GET") {
+    const q = (params.get("q") || "").trim().toLowerCase();
+    const list = store.libraryProjects
+      .filter((lp) => !q || lp.title.toLowerCase().includes(q) || (lp.description || "").toLowerCase().includes(q))
+      .map((lp) => ({
+        ...lp,
+        manuscriptCount: store.projects.filter((p) => p.libraryProjectId === lp.id).length,
+      }));
+    return { projects: list };
+  }
+  if (cleanPath === "/api/library" && method === "POST") {
+    const typeDefaults = {
+      Novel: ["manuscripts", "characters", "worldbuilding", "timeline", "inspiration", "notes"],
+      "Short Story": ["manuscripts", "characters", "inspiration", "notes"],
+      Screenplay: ["manuscripts", "characters", "timeline", "inspiration", "notes"],
+      Poetry: ["manuscripts", "inspiration", "notes"],
+      Research: ["manuscripts", "timeline", "inspiration", "notes"],
+      "Personal Writing": ["manuscripts", "inspiration", "notes"],
+      Other: ["manuscripts", "notes"],
+    };
+    const pType = body.projectType || "Novel";
+    const lp = {
+      id: "lib_" + Date.now().toString(36),
+      title: (body.title || "Untitled Project").trim(),
+      description: body.description || "",
+      projectType: pType,
+      coverColor: body.coverColor || "#6b2a24",
+      coverImage: body.coverImage || "",
+      isDailyPages: false,
+      enabledSections: body.enabledSections || typeDefaults[pType] || ["manuscripts", "notes"],
+      manuscriptCount: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    store.libraryProjects.push(lp);
+    store.projects.push({
+      id: "proj_" + Date.now().toString(36),
+      title: "New Draft",
+      content: "",
+      folderId: null,
+      libraryProjectId: lp.id,
+      sortOrder: 0,
+      customTitle: false,
+      updatedAt: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+    saveStore(store);
+    return { success: true, project: lp };
+  }
+  if (cleanPath.startsWith("/api/library/")) {
+    const segs = cleanPath.replace("/api/library/", "").split("/").filter(Boolean);
+    const libId = segs[0];
+    const lp = store.libraryProjects.find((x) => x.id === libId);
+    if (!lp) throw new Error("Library project not found");
+    if (segs.length === 1) {
+      if (method === "GET") {
+        return {
+          project: { ...lp, manuscriptCount: store.projects.filter((p) => p.libraryProjectId === libId).length },
+          manuscripts: store.projects.filter((p) => p.libraryProjectId === libId),
+        };
+      }
+      if (method === "PUT") {
+        Object.assign(lp, {
+          ...(body.title !== undefined ? { title: body.title } : {}),
+          ...(body.description !== undefined ? { description: body.description } : {}),
+          ...(body.projectType !== undefined ? { projectType: body.projectType } : {}),
+          ...(body.coverColor !== undefined ? { coverColor: body.coverColor } : {}),
+          ...(body.enabledSections !== undefined ? { enabledSections: body.enabledSections } : {}),
+          ...(body.customTabs !== undefined ? { customTabs: body.customTabs } : {}),
+          updatedAt: new Date().toISOString(),
+        });
+        saveStore(store);
+        return { success: true, project: lp };
+      }
+      if (method === "DELETE") {
+        store.libraryProjects = store.libraryProjects.filter((x) => x.id !== libId);
+        store.projects = store.projects.filter((x) => x.libraryProjectId !== libId);
+        saveStore(store);
+        return { success: true };
+      }
+    }
+    const res = segs[1];
+    const rid = segs[2];
+    const sub = segs[3];
+    if (res === "characters") {
+      if (!rid && method === "GET") return { characters: store.characters.filter((c) => c.libraryProjectId === libId) };
+      if (!rid && method === "POST") {
+        const c = { id: "chr_" + Date.now().toString(36), libraryProjectId: libId, ...body, customFields: body.customFields || {}, updatedAt: new Date().toISOString() };
+        store.characters.push(c);
+        saveStore(store);
+        return { success: true, character: c };
+      }
+      if (rid && !sub) {
+        const c = store.characters.find((x) => x.id === rid && x.libraryProjectId === libId);
+        if (method === "GET") return { character: c, relationships: store.characterRelationships.filter((r) => r.characterId === rid || r.relatedCharacterId === rid) };
+        if (method === "PUT" && c) { Object.assign(c, body, { updatedAt: new Date().toISOString() }); saveStore(store); return { success: true, character: c }; }
+        if (method === "DELETE") { store.characters = store.characters.filter((x) => x.id !== rid); saveStore(store); return { success: true }; }
+      }
+      if (rid && sub === "relationships") {
+        if (method === "POST") {
+          const r = { id: "rel_" + Date.now().toString(36), libraryProjectId: libId, characterId: rid, relatedCharacterId: body.relatedCharacterId, relationshipType: body.relationshipType || "", notes: body.notes || "" };
+          store.characterRelationships.push(r);
+          saveStore(store);
+          return { success: true, relationship: r };
+        }
+        if (method === "DELETE" && segs[4]) {
+          store.characterRelationships = store.characterRelationships.filter((r) => r.id !== segs[4]);
+          saveStore(store);
+          return { success: true };
+        }
+      }
+    }
+    if (res === "world") {
+      if (!rid && method === "GET") return { entries: store.worldEntries.filter((w) => w.libraryProjectId === libId) };
+      if (!rid && method === "POST") {
+        const w = { id: "wld_" + Date.now().toString(36), libraryProjectId: libId, ...body, customFields: body.customFields || {}, updatedAt: new Date().toISOString() };
+        store.worldEntries.push(w);
+        saveStore(store);
+        return { success: true, entry: w };
+      }
+      if (rid && !sub) {
+        const w = store.worldEntries.find((x) => x.id === rid && x.libraryProjectId === libId);
+        if (method === "GET") return { entry: w, references: store.worldReferences.filter((r) => r.worldEntryId === rid) };
+        if (method === "PUT" && w) { Object.assign(w, body, { updatedAt: new Date().toISOString() }); saveStore(store); return { success: true, entry: w }; }
+        if (method === "DELETE") { store.worldEntries = store.worldEntries.filter((x) => x.id !== rid); saveStore(store); return { success: true }; }
+      }
+      if (rid && sub === "references") {
+        if (method === "POST") {
+          const ref = { id: "ref_" + Date.now().toString(36), libraryProjectId: libId, worldEntryId: rid, targetType: body.targetType, targetId: body.targetId, note: body.note || "" };
+          store.worldReferences.push(ref);
+          saveStore(store);
+          return { success: true, reference: ref };
+        }
+        if (method === "DELETE" && segs[4]) {
+          store.worldReferences = store.worldReferences.filter((r) => r.id !== segs[4]);
+          saveStore(store);
+          return { success: true };
+        }
+      }
+    }
+    if (res === "timeline") {
+      if (!rid && method === "GET") return { events: store.timelineEvents.filter((e) => e.libraryProjectId === libId) };
+      if (!rid && method === "POST") {
+        const e = { id: "tml_" + Date.now().toString(36), libraryProjectId: libId, sortOrder: store.timelineEvents.length, ...body, relatedCharacters: body.relatedCharacters || [], relatedWorldEntries: body.relatedWorldEntries || [] };
+        store.timelineEvents.push(e);
+        saveStore(store);
+        return { success: true, event: e };
+      }
+      if (rid === "reorder" && method === "POST") {
+        const map = new Map(store.timelineEvents.map((e) => [e.id, e]));
+        (body.order || []).forEach((id, i) => { if (map.has(id)) map.get(id).sortOrder = i; });
+        saveStore(store);
+        return { success: true };
+      }
+      if (rid) {
+        const e = store.timelineEvents.find((x) => x.id === rid && x.libraryProjectId === libId);
+        if (method === "PUT" && e) { Object.assign(e, body); saveStore(store); return { success: true, event: e }; }
+        if (method === "DELETE") { store.timelineEvents = store.timelineEvents.filter((x) => x.id !== rid); saveStore(store); return { success: true }; }
+      }
+    }
+    if (res === "inspiration") {
+      if (!rid && method === "GET") return { items: store.inspirationItems.filter((i) => i.libraryProjectId === libId) };
+      if (!rid && method === "POST") {
+        const it = { id: "ins_" + Date.now().toString(36), libraryProjectId: libId, ...body, tags: body.tags || [], createdAt: new Date().toISOString() };
+        store.inspirationItems.push(it);
+        saveStore(store);
+        return { success: true, item: it };
+      }
+      if (rid === "upload" && method === "POST") {
+        const it = { id: "ins_" + Date.now().toString(36), libraryProjectId: libId, itemType: "image", title: body.title || "Uploaded Image", description: body.description || "", url: body.dataUrl, tags: body.tags || [], createdAt: new Date().toISOString() };
+        store.inspirationItems.push(it);
+        saveStore(store);
+        return { success: true, item: it };
+      }
+      if (rid) {
+        const it = store.inspirationItems.find((x) => x.id === rid && x.libraryProjectId === libId);
+        if (method === "PUT" && it) { Object.assign(it, body); saveStore(store); return { success: true, item: it }; }
+        if (method === "DELETE") { store.inspirationItems = store.inspirationItems.filter((x) => x.id !== rid); saveStore(store); return { success: true }; }
+      }
+    }
+    if (res === "notes") {
+      if (!rid && method === "GET") return { notes: store.projectNotes.filter((n) => n.libraryProjectId === libId) };
+      if (!rid && method === "POST") {
+        const n = { id: "not_" + Date.now().toString(36), libraryProjectId: libId, ...body, tags: body.tags || [], updatedAt: new Date().toISOString() };
+        store.projectNotes.push(n);
+        saveStore(store);
+        return { success: true, note: n };
+      }
+      if (rid) {
+        const n = store.projectNotes.find((x) => x.id === rid && x.libraryProjectId === libId);
+        if (method === "PUT" && n) { Object.assign(n, body, { updatedAt: new Date().toISOString() }); saveStore(store); return { success: true, note: n }; }
+        if (method === "DELETE") { store.projectNotes = store.projectNotes.filter((x) => x.id !== rid); saveStore(store); return { success: true }; }
+      }
+    }
+    if (res === "upload-image" && method === "POST") {
+      return { success: true, url: body.dataUrl };
+    }
+    if (res === "sections") {
+      if (!rid && method === "GET") {
+        const tab = params.get("tab");
+        return { sections: store.boardSections.filter((s) => s.libraryProjectId === libId && (!tab || s.tabKey === tab)) };
+      }
+      if (!rid && method === "POST") {
+        const s = { id: "sec_" + Date.now().toString(36), libraryProjectId: libId, tabKey: body.tabKey, title: body.title || "New Section", sortOrder: store.boardSections.length };
+        store.boardSections.push(s);
+        saveStore(store);
+        return { success: true, section: s };
+      }
+      if (rid === "reorder" && method === "POST") {
+        (body.order || []).forEach((id, i) => { const s = store.boardSections.find((x) => x.id === id); if (s) s.sortOrder = i; });
+        saveStore(store);
+        return { success: true };
+      }
+      if (rid) {
+        const s = store.boardSections.find((x) => x.id === rid && x.libraryProjectId === libId);
+        if (method === "PUT" && s) { Object.assign(s, body); saveStore(store); return { success: true, section: s }; }
+        if (method === "DELETE") { store.boardSections = store.boardSections.filter((x) => x.id !== rid); saveStore(store); return { success: true }; }
+      }
+    }
+    if (res === "custom-entries") {
+      if (!rid && method === "GET") {
+        const tab = params.get("tab");
+        return { entries: store.customEntries.filter((e) => e.libraryProjectId === libId && (!tab || e.tabKey === tab)) };
+      }
+      if (!rid && method === "POST") {
+        const e = { id: "cus_" + Date.now().toString(36), libraryProjectId: libId, customFields: [], ...body, updatedAt: new Date().toISOString() };
+        store.customEntries.push(e);
+        saveStore(store);
+        return { success: true, entry: e };
+      }
+      if (rid) {
+        const e = store.customEntries.find((x) => x.id === rid && x.libraryProjectId === libId);
+        if (method === "GET") return { entry: e };
+        if (method === "PUT" && e) { Object.assign(e, body, { updatedAt: new Date().toISOString() }); saveStore(store); return { success: true, entry: e }; }
+        if (method === "DELETE") { store.customEntries = store.customEntries.filter((x) => x.id !== rid); saveStore(store); return { success: true }; }
+      }
+    }
+    if (res === "references") {
+      if (!rid && method === "GET") {
+        const st = params.get("sourceType");
+        const si = params.get("sourceId");
+        const list = store.entityReferences.filter((r) => r.libraryProjectId === libId && (!st || !si || (r.sourceType === st && r.sourceId === si) || (r.targetType === st && r.targetId === si)));
+        return { references: list };
+      }
+      if (!rid && method === "POST") {
+        const r = { id: "xref_" + Date.now().toString(36), libraryProjectId: libId, ...body };
+        store.entityReferences.push(r);
+        saveStore(store);
+        return { success: true, reference: r };
+      }
+      if (rid && method === "DELETE") {
+        store.entityReferences = store.entityReferences.filter((r) => r.id !== rid);
+        saveStore(store);
+        return { success: true };
+      }
+    }
+  }
+
   return {};
 }
 
@@ -366,18 +708,19 @@ export class ApiClient {
   }
 
   // Projects / Sessions
-  static async getProjects() {
-    return this.request("/api/projects");
+  static async getProjects(libraryId = null) {
+    const q = libraryId ? `?library=${encodeURIComponent(libraryId)}` : "";
+    return this.request(`/api/projects${q}`);
   }
 
   static async getProject(id) {
     return this.request(`/api/projects/${id}`);
   }
 
-  static async createProject(title, content, folderId = null) {
+  static async createProject(title, content, folderId = null, libraryProjectId = null) {
     return this.request("/api/projects", {
       method: "POST",
-      body: { title, content, folderId },
+      body: { title, content, folderId, libraryProjectId },
     });
   }
 
@@ -402,10 +745,10 @@ export class ApiClient {
   }
 
   // Folders (Project Groups)
-  static async createFolder(name) {
+  static async createFolder(name, libraryProjectId = null) {
     return this.request("/api/folders", {
       method: "POST",
-      body: { name },
+      body: { name, libraryProjectId },
     });
   }
 
@@ -458,5 +801,212 @@ export class ApiClient {
       method: "POST",
       body: { settings },
     });
+  }
+
+  // Phase 2: Library Projects & Creative Workspace
+  static async getLibraryProjects(query = "") {
+    const q = query ? `?q=${encodeURIComponent(query)}` : "";
+    return this.request(`/api/library${q}`);
+  }
+
+  static async createLibraryProject(data) {
+    return this.request("/api/library", { method: "POST", body: data });
+  }
+
+  static async getLibraryProject(libId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}`);
+  }
+
+  static async updateLibraryProject(libId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}`, { method: "PUT", body: data });
+  }
+
+  static async deleteLibraryProject(libId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}`, { method: "DELETE" });
+  }
+
+  // Characters
+  static async getCharacters(libId, query = "") {
+    const q = query ? `?q=${encodeURIComponent(query)}` : "";
+    return this.request(`/api/library/${encodeURIComponent(libId)}/characters${q}`);
+  }
+
+  static async createCharacter(libId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/characters`, { method: "POST", body: data });
+  }
+
+  static async getCharacter(libId, charId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/characters/${encodeURIComponent(charId)}`);
+  }
+
+  static async updateCharacter(libId, charId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/characters/${encodeURIComponent(charId)}`, { method: "PUT", body: data });
+  }
+
+  static async deleteCharacter(libId, charId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/characters/${encodeURIComponent(charId)}`, { method: "DELETE" });
+  }
+
+  static async addCharacterRelationship(libId, charId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/characters/${encodeURIComponent(charId)}/relationships`, { method: "POST", body: data });
+  }
+
+  static async deleteCharacterRelationship(libId, charId, relId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/characters/${encodeURIComponent(charId)}/relationships/${encodeURIComponent(relId)}`, { method: "DELETE" });
+  }
+
+  // Worldbuilding
+  static async getWorldEntries(libId, category = "", query = "") {
+    const p = new URLSearchParams();
+    if (category) p.set("category", category);
+    if (query) p.set("q", query);
+    const qs = p.toString() ? `?${p.toString()}` : "";
+    return this.request(`/api/library/${encodeURIComponent(libId)}/world${qs}`);
+  }
+
+  static async createWorldEntry(libId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/world`, { method: "POST", body: data });
+  }
+
+  static async getWorldEntry(libId, entryId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/world/${encodeURIComponent(entryId)}`);
+  }
+
+  static async updateWorldEntry(libId, entryId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/world/${encodeURIComponent(entryId)}`, { method: "PUT", body: data });
+  }
+
+  static async deleteWorldEntry(libId, entryId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/world/${encodeURIComponent(entryId)}`, { method: "DELETE" });
+  }
+
+  static async addWorldReference(libId, entryId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/world/${encodeURIComponent(entryId)}/references`, { method: "POST", body: data });
+  }
+
+  static async deleteWorldReference(libId, entryId, refId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/world/${encodeURIComponent(entryId)}/references/${encodeURIComponent(refId)}`, { method: "DELETE" });
+  }
+
+  // Timeline
+  static async getTimelineEvents(libId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/timeline`);
+  }
+
+  static async createTimelineEvent(libId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/timeline`, { method: "POST", body: data });
+  }
+
+  static async updateTimelineEvent(libId, eventId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/timeline/${encodeURIComponent(eventId)}`, { method: "PUT", body: data });
+  }
+
+  static async deleteTimelineEvent(libId, eventId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/timeline/${encodeURIComponent(eventId)}`, { method: "DELETE" });
+  }
+
+  static async reorderTimelineEvents(libId, order) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/timeline/reorder`, { method: "POST", body: { order } });
+  }
+
+  // Inspiration
+  static async getInspirationItems(libId, tag = "") {
+    const q = tag ? `?tag=${encodeURIComponent(tag)}` : "";
+    return this.request(`/api/library/${encodeURIComponent(libId)}/inspiration${q}`);
+  }
+
+  static async createInspirationItem(libId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/inspiration`, { method: "POST", body: data });
+  }
+
+  static async uploadInspirationImage(libId, dataUrl, title = "", description = "", tags = []) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/inspiration/upload`, {
+      method: "POST",
+      body: { dataUrl, title, description, tags },
+    });
+  }
+
+  static async updateInspirationItem(libId, itemId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/inspiration/${encodeURIComponent(itemId)}`, { method: "PUT", body: data });
+  }
+
+  static async deleteInspirationItem(libId, itemId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/inspiration/${encodeURIComponent(itemId)}`, { method: "DELETE" });
+  }
+
+  // Notes
+  static async getProjectNotes(libId, query = "") {
+    const q = query ? `?q=${encodeURIComponent(query)}` : "";
+    return this.request(`/api/library/${encodeURIComponent(libId)}/notes${q}`);
+  }
+
+  static async createProjectNote(libId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/notes`, { method: "POST", body: data });
+  }
+
+  static async updateProjectNote(libId, noteId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/notes/${encodeURIComponent(noteId)}`, { method: "PUT", body: data });
+  }
+
+  static async deleteProjectNote(libId, noteId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/notes/${encodeURIComponent(noteId)}`, { method: "DELETE" });
+  }
+
+  // Board Sections, Custom Entries, Cross-References & Image Upload
+  static async uploadLibraryImage(libId, dataUrl) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/upload-image`, { method: "POST", body: { dataUrl } });
+  }
+
+  static async getBoardSections(libId, tabKey = "") {
+    const q = tabKey ? `?tab=${encodeURIComponent(tabKey)}` : "";
+    return this.request(`/api/library/${encodeURIComponent(libId)}/sections${q}`);
+  }
+
+  static async createBoardSection(libId, tabKey, title) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/sections`, { method: "POST", body: { tabKey, title } });
+  }
+
+  static async updateBoardSection(libId, secId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/sections/${encodeURIComponent(secId)}`, { method: "PUT", body: data });
+  }
+
+  static async deleteBoardSection(libId, secId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/sections/${encodeURIComponent(secId)}`, { method: "DELETE" });
+  }
+
+  static async reorderBoardSections(libId, order) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/sections/reorder`, { method: "POST", body: { order } });
+  }
+
+  static async getCustomEntries(libId, tabKey = "") {
+    const q = tabKey ? `?tab=${encodeURIComponent(tabKey)}` : "";
+    return this.request(`/api/library/${encodeURIComponent(libId)}/custom-entries${q}`);
+  }
+
+  static async createCustomEntry(libId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/custom-entries`, { method: "POST", body: data });
+  }
+
+  static async updateCustomEntry(libId, entryId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/custom-entries/${encodeURIComponent(entryId)}`, { method: "PUT", body: data });
+  }
+
+  static async deleteCustomEntry(libId, entryId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/custom-entries/${encodeURIComponent(entryId)}`, { method: "DELETE" });
+  }
+
+  static async getEntityReferences(libId, sourceType = "", sourceId = "") {
+    const p = new URLSearchParams();
+    if (sourceType && sourceId) { p.set("sourceType", sourceType); p.set("sourceId", sourceId); }
+    const q = p.toString() ? `?${p.toString()}` : "";
+    return this.request(`/api/library/${encodeURIComponent(libId)}/references${q}`);
+  }
+
+  static async createEntityReference(libId, data) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/references`, { method: "POST", body: data });
+  }
+
+  static async deleteEntityReference(libId, refId) {
+    return this.request(`/api/library/${encodeURIComponent(libId)}/references/${encodeURIComponent(refId)}`, { method: "DELETE" });
   }
 }

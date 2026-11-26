@@ -299,9 +299,9 @@
       submitBtn.textContent = "Entering room…";
 
       try {
-        await ApiClient.login(email, password);
+        const res = await ApiClient.login(email, password);
         sound.carriageReturn();
-        window.location.href = "./home.html";
+        window.location.href = res.redirectTo || "./library.html";
       } catch (err) {
         sound.blocked();
         errorBox.textContent = err.message;

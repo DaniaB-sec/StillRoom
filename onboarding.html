@@ -557,14 +557,16 @@
 
       const purposeStr = selectedPurposes.length > 0 ? selectedPurposes.join(",") : "creative";
 
+      let target = "./library.html";
       try {
-        await ApiClient.submitOnboarding(username, selectedTheme, purposeStr);
+        const res = await ApiClient.submitOnboarding(username, selectedTheme, purposeStr);
+        if (res && res.redirectTo) target = res.redirectTo;
       } catch (err) {
         console.warn("Could not save onboarding remotely, proceeding:", err);
       }
 
       setTimeout(() => {
-        window.location.href = "./home.html";
+        window.location.href = target;
       }, 1400);
     }
 
