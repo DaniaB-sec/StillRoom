@@ -12,6 +12,7 @@ StillRoom Backend Server
 import os
 import sys
 import json
+import base64
 import sqlite3
 import hashlib
 import secrets
@@ -27,6 +28,7 @@ from library_backend import (
     create_daily_pages_for_user,
     ensure_user_library_migrated,
     handle_library_request,
+    detect_image_type,
 )
 
 PORT = 8080
@@ -130,6 +132,18 @@ def init_db():
             cursor.execute("ALTER TABLE projects ADD COLUMN sort_order INTEGER DEFAULT 0")
         if "custom_title" not in existing_cols:
             cursor.execute("ALTER TABLE projects ADD COLUMN custom_title INTEGER DEFAULT 0")
+        cursor.execute("PRAGMA table_info(users)")
+        user_cols = {row["name"] for row in cursor.fetchall()}
+        for col, defn in [
+            ("bio", "TEXT DEFAULT ''"),
+            ("avatar_url", "TEXT DEFAULT ''"),
+            ("theme_preset", "TEXT DEFAULT 'stillroom'"),
+            ("custom_theme_json", "TEXT DEFAULT '{}'"),
+            ("privacy_json", "TEXT DEFAULT '{}'"),
+            ("connections_json", "TEXT DEFAULT '{}'"),
+        ]:
+            if col not in user_cols:
+                cursor.execute(f"ALTER TABLE users ADD COLUMN {col} {defn}")
         conn.commit()
         init_library_schema(conn)
 
@@ -318,12 +332,14 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             self.path = "/signup.html"
         elif path in ("/onboarding", "/onboarding/"):
             self.path = "/onboarding.html"
-        elif path in ("/dashboard", "/dashboard/"):
+        elif path in ("/dashboard", "/dashboard/", "/ledger", "/ledger/"):
             self.path = "/dashboard.html"
         elif path in ("/library", "/library/"):
             self.path = "/library.html"
-        elif path in ("/project", "/project/"):
+        elif path in ("/project", "/project/", "/archive", "/archive/"):
             self.path = "/project.html"
+        elif path in ("/profile", "/profile/"):
+            self.path = "/profile.html"
 
         super().do_GET()
 
@@ -354,6 +370,9 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
         elif path.startswith("/api/library"):
             if handle_library_request(self, "PUT", path, parse_qs(parsed.query), self.read_json_body(), self.get_current_user(), BASE_DIR, get_db):
                 return
+        elif path == "/api/auth/profile":
+            self.handle_update_profile()
+            return
 
         self.send_error(404, "Not Found")
 
@@ -373,6 +392,9 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
         elif path.startswith("/api/library"):
             if handle_library_request(self, "DELETE", path, parse_qs(parsed.query), None, self.get_current_user(), BASE_DIR, get_db):
                 return
+        elif path == "/api/auth/account":
+            self.handle_delete_account()
+            return
 
         self.send_error(404, "Not Found")
 
@@ -390,6 +412,42 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
     def handle_api_get(self, path, parsed):
         user = self.get_current_user()
 
+        if path.startswith("/api/uploads/avatar/"):
+            if not user:
+                self.send_json({"error": "Authentication required"}, status=401)
+                return
+            parts = path.split("/api/uploads/avatar/")[1].split("/")
+            if len(parts) != 2:
+                self.send_json({"error": "Not found"}, status=404)
+                return
+            uid_str, fname = parts
+            try:
+                if int(uid_str) != user["id"]:
+                    self.send_json({"error": "Forbidden"}, status=403)
+                    return
+            except ValueError:
+                self.send_json({"error": "Not found"}, status=404)
+                return
+            safe_name = os.path.basename(fname)
+            if not safe_name or safe_name != fname or ".." in safe_name:
+                self.send_json({"error": "Invalid filename"}, status=400)
+                return
+            fpath = os.path.join(BASE_DIR, "uploads", "avatars", str(user["id"]), safe_name)
+            if not os.path.isfile(fpath):
+                self.send_json({"error": "File not found"}, status=404)
+                return
+            with open(fpath, "rb") as f:
+                raw = f.read()
+            detected = detect_image_type(raw)
+            ctype = detected[1] if detected else "application/octet-stream"
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+
         if path.startswith("/api/library") or path.startswith("/api/uploads/"):
             if handle_library_request(self, "GET", path, parse_qs(parsed.query), None, user, BASE_DIR, get_db):
                 return
@@ -401,6 +459,12 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                 self.send_json({"authenticated": False, "user": None})
                 return
             greeting = get_time_greeting(user["display_name"])
+            def _jload(raw, fb):
+                try:
+                    return json.loads(raw) if raw else fb
+                except Exception:
+                    return fb
+
             self.send_json({
                 "authenticated": True,
                 "user": {
@@ -413,6 +477,12 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                     "weeklyGoal": user["weekly_goal"],
                     "onboarded": bool(user["onboarded"]),
                     "lastActiveProjectId": user["last_active_project_id"],
+                    "bio": user["bio"] if "bio" in user.keys() else "",
+                    "avatarUrl": user["avatar_url"] if "avatar_url" in user.keys() else "",
+                    "themePreset": (user["theme_preset"] or "stillroom") if "theme_preset" in user.keys() else "stillroom",
+                    "customTheme": _jload(user["custom_theme_json"] if "custom_theme_json" in user.keys() else "{}", {}),
+                    "privacy": _jload(user["privacy_json"] if "privacy_json" in user.keys() else "{}", {}),
+                    "connections": _jload(user["connections_json"] if "connections_json" in user.keys() else "{}", {}),
                 },
                 "greeting": greeting
             })
@@ -955,6 +1025,83 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
                 pass
             self.send_json({"success": True}, clear_cookie=True)
 
+        elif path == "/api/auth/avatar":
+            user = self.get_current_user()
+            if not user:
+                self.send_json({"error": "Unauthorized"}, status=401)
+                return
+            data_url = body.get("dataUrl") or ""
+            if not data_url:
+                with get_db() as conn:
+                    conn.execute("UPDATE users SET avatar_url = '' WHERE id = ?", (user["id"],))
+                    conn.commit()
+                self.send_json({"success": True, "avatarUrl": ""})
+                return
+            if "," in data_url:
+                data_url = data_url.split(",", 1)[1]
+            try:
+                raw = base64.b64decode(data_url, validate=True)
+            except Exception:
+                self.send_json({"error": "Invalid image encoding"}, status=400)
+                return
+            if len(raw) > 5 * 1024 * 1024:
+                self.send_json({"error": "Image exceeds 5 MB limit"}, status=400)
+                return
+            detected = detect_image_type(raw)
+            if not detected:
+                self.send_json({"error": "Unsupported image format (PNG, JPEG, GIF, WebP only)"}, status=400)
+                return
+            ext, _ = detected
+            fname = f"avatar_{secrets.token_hex(8)}.{ext}"
+            target_dir = os.path.join(BASE_DIR, "uploads", "avatars", str(user["id"]))
+            os.makedirs(target_dir, exist_ok=True)
+            with open(os.path.join(target_dir, fname), "wb") as f:
+                f.write(raw)
+            avatar_url = f"/api/uploads/avatar/{user['id']}/{fname}"
+            with get_db() as conn:
+                conn.execute("UPDATE users SET avatar_url = ? WHERE id = ?", (avatar_url, user["id"]))
+                conn.commit()
+            self.send_json({"success": True, "avatarUrl": avatar_url})
+
+        elif path == "/api/auth/password":
+            user = self.get_current_user()
+            if not user:
+                self.send_json({"error": "Unauthorized"}, status=401)
+                return
+            cur_pw = body.get("currentPassword") or ""
+            new_pw = body.get("newPassword") or ""
+            conf_pw = body.get("confirmPassword") or ""
+            if not verify_password(cur_pw, user["password_hash"], user["salt"]):
+                self.send_json({"error": "Current password is incorrect."}, status=403)
+                return
+            if len(new_pw) < 6:
+                self.send_json({"error": "New password must be at least 6 characters long."}, status=400)
+                return
+            if new_pw != conf_pw:
+                self.send_json({"error": "New passwords do not match."}, status=400)
+                return
+            new_hash, new_salt = hash_password(new_pw)
+            cur_token = None
+            cookie = SimpleCookie()
+            try:
+                cookie.load(self.headers.get("Cookie", ""))
+                if "typewrite_session" in cookie:
+                    cur_token = cookie["typewrite_session"].value
+            except Exception:
+                pass
+            with get_db() as conn:
+                conn.execute(
+                    "UPDATE users SET password_hash = ?, salt = ? WHERE id = ?",
+                    (new_hash, new_salt, user["id"]),
+                )
+                if cur_token:
+                    conn.execute(
+                        "DELETE FROM auth_sessions WHERE user_id = ? AND token != ?",
+                        (user["id"], cur_token),
+                    )
+                conn.commit()
+            self.send_json({"success": True})
+
         elif path == "/api/onboarding":
             user = self.get_current_user()
             if not user:
@@ -1329,6 +1476,63 @@ class TypeWriteHandler(SimpleHTTPRequestHandler):
             conn.commit()
 
         self.send_json({"success": True})
+
+    def handle_update_profile(self):
+        user = self.get_current_user()
+        if not user:
+            self.send_json({"error": "Unauthorized"}, status=401)
+            return
+        body = self.read_json_body()
+        updates, params = [], []
+        if "displayName" in body:
+            name = (body.get("displayName") or "").strip()
+            if not name:
+                self.send_json({"error": "Username / Display name cannot be empty."}, status=400)
+                return
+            updates.append("display_name = ?")
+            params.append(name[:64])
+        if "bio" in body:
+            updates.append("bio = ?")
+            params.append((body.get("bio") or "")[:600])
+        if "writingPurpose" in body:
+            updates.append("writing_purpose = ?")
+            params.append((body.get("writingPurpose") or "creative")[:64])
+        if "theme" in body:
+            updates.append("theme = ?")
+            params.append((body.get("theme") or "cozy")[:32])
+        if "themePreset" in body:
+            updates.append("theme_preset = ?")
+            params.append((body.get("themePreset") or "stillroom")[:32])
+        if "customTheme" in body and isinstance(body.get("customTheme"), dict):
+            updates.append("custom_theme_json = ?")
+            params.append(json.dumps(body.get("customTheme")))
+        if "privacy" in body and isinstance(body.get("privacy"), dict):
+            updates.append("privacy_json = ?")
+            params.append(json.dumps(body.get("privacy")))
+        if "connections" in body and isinstance(body.get("connections"), dict):
+            updates.append("connections_json = ?")
+            params.append(json.dumps(body.get("connections")))
+        if updates:
+            params.append(user["id"])
+            with get_db() as conn:
+                conn.execute(f"UPDATE users SET {', '.join(updates)} WHERE id = ?", tuple(params))
+                conn.commit()
+        self.send_json({"success": True})
+
+    def handle_delete_account(self):
+        user = self.get_current_user()
+        if not user:
+            self.send_json({"error": "Unauthorized"}, status=401)
+            return
+        body = self.read_json_body()
+        pw = body.get("password") or ""
+        if not verify_password(pw, user["password_hash"], user["salt"]):
+            self.send_json({"error": "Password is incorrect. Account was not deleted."}, status=403)
+            return
+        with get_db() as conn:
+            conn.execute("DELETE FROM users WHERE id = ?", (user["id"],))
+            conn.commit()
+        self.send_json({"success": True}, clear_cookie=True)
 
     # Support End Headers with Range and Cache-Control
     def end_headers(self):

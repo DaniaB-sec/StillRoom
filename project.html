@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StillRoom — Desk Overview</title>
+  <title>StillRoom — Desk Archive</title>
   <link rel="icon" type="image/svg+xml" href="./SVG/goldstar-icon.svg"/>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,6 +33,60 @@
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       display: flex;
       flex-direction: column;
+      padding-left: 52px;
+      position: relative;
+    }
+
+    .sr_starfield {
+      position: fixed;
+      top: 0;
+      left: 52px;
+      right: 0;
+      height: 440px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(ellipse 100% 80% at 50% 0%, rgba(26, 33, 40, 0.92) 0%, rgba(36, 31, 28, 0.52) 60%, rgba(29, 24, 21, 0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0) 100%);
+    }
+    .sr_starfield canvas { display: block; width: 100%; height: 100%; }
+
+    .sr_rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 52px;
+      background: rgba(20, 16, 13, 0.88);
+      border-right: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0;
+      gap: 10px;
+      z-index: 45;
+      backdrop-filter: blur(8px);
+    }
+
+    .sr_rail_btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .sr_rail_btn:hover, .sr_rail_btn.active {
+      background: rgba(180, 106, 71, 0.18);
+      border-color: rgba(180, 106, 71, 0.45);
+      color: var(--parchment);
     }
 
     /* Topbar with centered Desk Title */
@@ -43,6 +97,8 @@
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       gap: 16px;
+      position: relative;
+      z-index: 10;
       background: rgba(29, 24, 21, 0.96);
       position: sticky;
       top: 0;
@@ -614,6 +670,27 @@
   </style>
 </head>
 <body>
+  <div class="sr_starfield" aria-hidden="true"><canvas id="srStarCanvas"></canvas></div>
+
+  <!-- Thin Persistent Icon Rail -->
+  <nav class="sr_rail" aria-label="StillRoom Spaces">
+    <a class="sr_rail_btn" id="railDesk" href="./home.html" title="Desk (Typewriter)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M224,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,224,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"/>
+      </svg>
+    </a>
+    <a class="sr_rail_btn active" id="railArchive" href="./project.html" title="Archive (Cards &amp; Notes)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM172.42,72.84l-64,32a8.05,8.05,0,0,0-3.58,3.58l-32,64A8,8,0,0,0,80,184a8.1,8.1,0,0,0,3.58-.84l64-32a8.05,8.05,0,0,0,3.58-3.58l32-64a8,8,0,0,0-10.74-10.74ZM138,138,97.89,158.11,118,118l40.15-20.07Z"/>
+      </svg>
+    </a>
+    <a class="sr_rail_btn" id="railLedger" href="./dashboard.html" title="Writing Ledger">
+      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M200,32H72A32,32,0,0,0,40,64V192a32,32,0,0,0,32,32H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32ZM72,48H200V168H72a31.82,31.82,0,0,0-16,4.29V64A16,16,0,0,1,72,48ZM200,208H72a16,16,0,0,1,0-32H200Z"/>
+      </svg>
+    </a>
+  </nav>
+
   <header class="topbar">
     <div class="topbar-left">
       <a class="back-link" id="backToDeskBtn" href="./home.html">← Back to Desk</a>
@@ -623,22 +700,28 @@
       <h1 class="desk-title-main" id="projectTitle">Loading…</h1>
     </div>
     <div class="topbar-right">
-      <a class="btn btn-sm" href="./dashboard.html">My Dashboard</a>
+      <a class="btn btn-sm" id="ledgerTopBtn" href="./dashboard.html">Writing Ledger</a>
+      <button class="btn btn-ghost btn-sm" id="signOutBtn" type="button" title="Sign out">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+          <path d="M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z"/>
+        </svg>
+        <span>Sign out</span>
+      </button>
     </div>
   </header>
 
-  <div class="workspace-shell">
+  <div class="workspace-shell" style="position:relative; z-index:2;">
     <aside class="ws-sidebar">
       <nav class="nav-list" id="wsNav"></nav>
       <div>
         <button class="btn btn-ghost btn-sm" id="manageSectionsBtn" type="button" style="width:100%; justify-content:flex-start;">
-          ⚙ Overview Settings
+          ⚙ Archive Settings
         </button>
       </div>
     </aside>
 
     <main class="ws-main" id="wsMain">
-      <p style="color:var(--text-muted);">Opening overview…</p>
+      <p style="color:var(--text-muted);">Opening archive…</p>
     </main>
   </div>
 
@@ -704,6 +787,9 @@
 
   <script type="module">
     import { ApiClient } from "./js/api.js";
+    import { applyUserTheme, initStarfield } from "./js/themes.js";
+
+    initStarfield("srStarCanvas");
 
     const BUILTIN_SECTIONS = [
       { key: "manuscripts", label: "Manuscripts" },
@@ -714,7 +800,10 @@
       { key: "notes", label: "Research & Notes" },
     ];
 
-    const WORLD_CATEGORIES = ["Locations", "Organizations", "Cultures", "Species", "Objects", "Events", "Concepts", "Custom"];
+    const DEFAULT_WORLD_CATEGORIES = ["Locations", "Organizations", "Cultures", "Species", "Objects", "Events", "Concepts", "Custom"];
+    function getWorldCategories() {
+      return Array.isArray(project?.worldCategories) ? project.worldCategories : DEFAULT_WORLD_CATEGORIES;
+    }
 
     const params = new URLSearchParams(window.location.search);
     const libId = params.get("id");
@@ -777,7 +866,7 @@
       const enabled = project?.enabledSections || ["manuscripts", "notes"];
       const customTabs = getCustomTabs();
       const items = [
-        { key: "overview", label: "Overview" },
+        { key: "overview", label: "Archive" },
         ...enabled.map((k) => ({ key: k, label: sectionLabel(k) })),
         ...customTabs.filter((t) => !enabled.includes(t.key)).map((t) => ({ key: t.key, label: t.label })),
       ];
@@ -914,6 +1003,8 @@
             <div class="board-sec-actions">
               <button type="button" class="btn btn-primary btn-sm sec-add-btn">Add +</button>
               ${sec.isVirtual ? "" : `
+                <button type="button" class="btn btn-ghost btn-sm sec-up-btn" title="Move section up">↑</button>
+                <button type="button" class="btn btn-ghost btn-sm sec-dn-btn" title="Move section down">↓</button>
                 <button type="button" class="btn btn-ghost btn-sm sec-rename-btn" title="Rename section">✎</button>
                 <button type="button" class="btn btn-ghost btn-sm sec-del-btn" title="Delete section">✕</button>
               `}
@@ -925,6 +1016,24 @@
         secEl.querySelector(".sec-add-btn").addEventListener("click", () => onAddItemInSection(sec.id));
 
         if (!sec.isVirtual) {
+          secEl.querySelector(".sec-up-btn").addEventListener("click", async () => {
+            const idx = secs.findIndex((x) => x.id === sec.id);
+            if (idx <= 0) return;
+            const copy = [...secs];
+            [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+            copy.forEach((s, i) => { s.sortOrder = i; });
+            await ApiClient.reorderBoardSections(libId, copy.map((s) => s.id));
+            renderMain();
+          });
+          secEl.querySelector(".sec-dn-btn").addEventListener("click", async () => {
+            const idx = secs.findIndex((x) => x.id === sec.id);
+            if (idx === -1 || idx >= secs.length - 1) return;
+            const copy = [...secs];
+            [copy[idx], copy[idx + 1]] = [copy[idx + 1], copy[idx]];
+            copy.forEach((s, i) => { s.sortOrder = i; });
+            await ApiClient.reorderBoardSections(libId, copy.map((s) => s.id));
+            renderMain();
+          });
           secEl.querySelector(".sec-rename-btn").addEventListener("click", async () => {
             const next = prompt("Rename section:", sec.title);
             if (!next || !next.trim()) return;
@@ -1298,6 +1407,8 @@
 
     // ---------------- WORLDBUILDING BOARD & SHEET ----------------
     function renderWorldbuildingBoard() {
+      const worldCats = getWorldCategories();
+      if (worldCategoryFilter && !worldCats.includes(worldCategoryFilter)) worldCategoryFilter = "";
       const q = worldSearch.trim().toLowerCase();
       const filtered = worldEntries.filter((w) => {
         const catOk = !worldCategoryFilter || w.category === worldCategoryFilter;
@@ -1306,8 +1417,9 @@
       });
 
       const pillsHtml = `
-        <div class="pills" id="worldCatPills">
-          ${["", ...WORLD_CATEGORIES].map((cat) => `<button type="button" class="pill ${worldCategoryFilter === cat ? "active" : ""}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat || "All")}</button>`).join("")}
+        <div class="pills" id="worldCatPills" style="align-items:center;">
+          ${["", ...worldCats].map((cat) => `<button type="button" class="pill ${worldCategoryFilter === cat ? "active" : ""}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat || "All")}</button>`).join("")}
+          <button type="button" class="btn btn-ghost btn-sm" id="manageWorldCatsBtn" title="Add, remove, or reorder categories">⚙ Categories</button>
         </div>
       `;
 
@@ -1328,7 +1440,7 @@
           if (!name || !name.trim()) return;
           const res = await ApiClient.createWorldEntry(libId, {
             name: name.trim(),
-            category: worldCategoryFilter || "Locations",
+            category: worldCategoryFilter || worldCats[0] || "Custom",
             sectionId: secId,
           });
           worldEntries.push(res.entry);
@@ -1352,6 +1464,93 @@
           renderWorldbuildingBoard();
         });
       });
+
+      document.getElementById("manageWorldCatsBtn").addEventListener("click", openWorldCategoriesModal);
+    }
+
+    function openWorldCategoriesModal() {
+      let draftCats = [...getWorldCategories()];
+      function draw() {
+        const missingDefaults = DEFAULT_WORLD_CATEGORIES.filter((d) => !draftCats.includes(d));
+        openModal("Worldbuilding Categories", `
+          <p style="color:var(--text-secondary); font-size:0.86rem; margin-bottom:14px;">
+            Remove any categories you don't need (even all of them), reorder them, or create your own.
+          </p>
+          <div id="wcList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+            ${draftCats.length === 0 ? `<p style="color:var(--text-muted); font-size:0.84rem;">Barren worldbuilding — only "All" will appear until you add a category.</p>` : ""}
+            ${draftCats.map((c, idx) => `
+              <div class="kv-row">
+                <input class="input wc-inp" data-idx="${idx}" value="${escapeHtml(c)}" style="flex:1;" />
+                <button type="button" class="btn btn-ghost btn-sm wc-up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
+                <button type="button" class="btn btn-ghost btn-sm wc-dn" data-idx="${idx}" ${idx === draftCats.length - 1 ? "disabled" : ""}>↓</button>
+                <button type="button" class="btn btn-ghost btn-sm wc-del" data-idx="${idx}">✕</button>
+              </div>
+            `).join("")}
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:14px;">
+            <input type="text" class="input" id="wcNewInput" placeholder="New category (e.g. Magic, Factions…)" style="flex:1;" />
+            <button type="button" class="btn btn-sm" id="wcAddBtn">+ Add</button>
+          </div>
+          ${missingDefaults.length ? `
+            <div style="margin-bottom:14px;">
+              <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">Restore defaults:</div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${missingDefaults.map((d) => `<button type="button" class="pill wc-restore" data-name="${escapeHtml(d)}">+ ${escapeHtml(d)}</button>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="wcCancel">Cancel</button>
+            <button type="button" class="btn btn-primary" id="wcSave">Save Categories</button>
+          </div>
+        `, true);
+
+        document.querySelectorAll(".wc-inp").forEach((inp) => {
+          inp.addEventListener("input", () => { draftCats[+inp.dataset.idx] = inp.value; });
+        });
+        document.querySelectorAll(".wc-up").forEach((b) => {
+          b.addEventListener("click", () => {
+            const i = +b.dataset.idx;
+            [draftCats[i - 1], draftCats[i]] = [draftCats[i], draftCats[i - 1]];
+            draw();
+          });
+        });
+        document.querySelectorAll(".wc-dn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const i = +b.dataset.idx;
+            [draftCats[i], draftCats[i + 1]] = [draftCats[i + 1], draftCats[i]];
+            draw();
+          });
+        });
+        document.querySelectorAll(".wc-del").forEach((b) => {
+          b.addEventListener("click", () => {
+            draftCats.splice(+b.dataset.idx, 1);
+            draw();
+          });
+        });
+        document.getElementById("wcAddBtn").addEventListener("click", () => {
+          const val = document.getElementById("wcNewInput").value.trim();
+          if (!val) return;
+          if (!draftCats.includes(val)) draftCats.push(val);
+          draw();
+        });
+        document.querySelectorAll(".wc-restore").forEach((b) => {
+          b.addEventListener("click", () => {
+            const name = b.dataset.name;
+            if (!draftCats.includes(name)) draftCats.push(name);
+            draw();
+          });
+        });
+        document.getElementById("wcCancel").onclick = closeModal;
+        document.getElementById("wcSave").onclick = async () => {
+          const clean = draftCats.map((s) => s.trim()).filter(Boolean);
+          const res = await ApiClient.updateLibraryProject(libId, { worldCategories: clean });
+          project = res.project;
+          closeModal();
+          renderWorldbuildingBoard();
+        };
+      }
+      draw();
     }
 
     async function openWorldSheet(entryId) {
@@ -1378,7 +1577,7 @@
             <div class="field"><label>Title</label><input class="input" name="name" value="${escapeHtml(entry.name)}" required /></div>
             <div class="field"><label>Category</label>
               <select class="select" name="category">
-                ${WORLD_CATEGORIES.map((c) => `<option value="${c}" ${entry.category === c ? "selected" : ""}>${c}</option>`).join("")}
+                ${[...new Set([...getWorldCategories(), entry.category || "Custom"])].map((c) => `<option value="${escapeHtml(c)}" ${entry.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
               </select>
             </div>
             <div class="field full"><label>Short Description (shown on card)</label><textarea class="textarea" name="shortDescription" rows="2">${escapeHtml(entry.shortDescription)}</textarea></div>
@@ -1765,7 +1964,7 @@
         const tKey = tabSel.value;
         const opts = [{ value: "__all__", label: "All Sections" }];
         if (tKey === "worldbuilding") {
-          WORLD_CATEGORIES.forEach((c) => opts.push({ value: `cat:${c}`, label: c }));
+          getWorldCategories().forEach((c) => opts.push({ value: `cat:${c}`, label: c }));
         }
         boardSections.filter((s) => s.tabKey === tKey).forEach((s) => {
           opts.push({ value: `sec:${s.id}`, label: s.title });
@@ -2209,17 +2408,28 @@
       renderMain();
     });
 
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      await ApiClient.logout();
+      window.location.href = "./login.html";
+    });
+
     (async () => {
       if (!libId) {
         window.location.href = "./library.html";
         return;
       }
+      localStorage.setItem("stillroom:active_library_id", libId);
+      document.getElementById("railDesk").href = `./home.html?library=${encodeURIComponent(libId)}`;
+      document.getElementById("railArchive").href = `./project.html?id=${encodeURIComponent(libId)}`;
+      document.getElementById("railLedger").href = `./dashboard.html?library=${encodeURIComponent(libId)}`;
+      document.getElementById("ledgerTopBtn").href = `./dashboard.html?library=${encodeURIComponent(libId)}`;
       try {
         const me = await ApiClient.getMe();
         if (!me.authenticated) {
           window.location.href = "./login.html";
           return;
         }
+        applyUserTheme(me.user);
         await loadAllData();
         if (project.isDailyPages) {
           window.location.href = `./home.html?library=${encodeURIComponent(libId)}`;

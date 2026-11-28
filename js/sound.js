@@ -476,6 +476,29 @@ export class TypewriterSoundEngine {
     } else if (ambience === "night_wind") {
       this.loop(this.brown, [["lowpass", 260]], 0.22);
       this.loop(this.noise, [["bandpass", 520]], 0.018);
+    } else if (ambience === "drizzle") {
+      this.loop(this.noise, [["highpass", 2200], ["lowpass", 6500]], 0.022);
+      this.loop(this.brown, [["lowpass", 320]], 0.12);
+      this.crackle = setInterval(() => {
+        if (!this.ready) return;
+        this.burst({
+          to: this.bed,
+          f: this.rand(1200, 2800),
+          q: 6,
+          duration: 0.025,
+          gain: this.rand(0.015, 0.05),
+        });
+      }, 420);
+    } else if (ambience === "river") {
+      this.loop(this.brown, [["lowpass", 650]], 0.28);
+      this.loop(this.noise, [["bandpass", 950], ["lowpass", 2800]], 0.04);
+    } else if (ambience === "fan") {
+      this.loop(this.brown, [["lowpass", 190]], 0.34);
+      this.loop(this.noise, [["lowpass", 480]], 0.014);
+    } else if (ambience === "white_noise") {
+      this.loop(this.noise, [["lowpass", 5200]], 0.036);
+    } else if (ambience === "brown_noise") {
+      this.loop(this.brown, [["lowpass", 340]], 0.32);
     }
   }
 }

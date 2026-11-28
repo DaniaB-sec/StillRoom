@@ -186,14 +186,90 @@
       font-weight: 600;
       cursor: pointer;
     }
+
+    /* Thin Persistent Icon Rail */
+    .sr_rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 52px;
+      background: rgba(20, 16, 13, 0.88);
+      border-right: 1px solid rgba(236, 226, 210, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0;
+      gap: 10px;
+      z-index: 45;
+      backdrop-filter: blur(8px);
+    }
+
+    .sr_rail_btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(236, 226, 210, 0.55);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .sr_rail_btn:hover, .sr_rail_btn.active {
+      background: rgba(180, 106, 71, 0.22);
+      border-color: rgba(180, 106, 71, 0.45);
+      color: #f3ece2;
+    }
+
+    .sidebar_drawer {
+      left: 52px !important;
+      z-index: 42 !important;
+      transform: translateX(calc(-100% - 60px));
+    }
+
+    .sidebar_drawer[data-open="true"] {
+      transform: translateX(0);
+    }
+
+    .editor_room__i3Bvr {
+      padding-left: 52px;
+    }
+
+    .sidebar_user_info {
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
+  <!-- Thin Persistent Icon Rail -->
+  <nav class="sr_rail" aria-label="StillRoom Spaces">
+    <button type="button" id="railDeskBtn" class="sr_rail_btn active" title="Desk (Toggle Sections &amp; Drafts)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M224,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,224,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"/>
+      </svg>
+    </button>
+    <a id="railArchiveLink" class="sr_rail_btn" href="./project.html" title="Archive (Cards &amp; Notes)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM172.42,72.84l-64,32a8.05,8.05,0,0,0-3.58,3.58l-32,64A8,8,0,0,0,80,184a8.1,8.1,0,0,0,3.58-.84l64-32a8.05,8.05,0,0,0,3.58-3.58l32-64a8,8,0,0,0-10.74-10.74ZM138,138,97.89,158.11,118,118l40.15-20.07Z"/>
+      </svg>
+    </a>
+    <a id="railLedgerLink" class="sr_rail_btn" href="./dashboard.html" title="Writing Ledger">
+      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M200,32H72A32,32,0,0,0,40,64V192a32,32,0,0,0,32,32H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32ZM72,48H200V168H72a31.82,31.82,0,0,0-16,4.29V64A16,16,0,0,1,72,48ZM200,208H72a16,16,0,0,1,0-32H200Z"/>
+      </svg>
+    </a>
+  </nav>
+
   <!-- Sidebar Backdrop Overlay -->
   <div id="sidebarOverlay" class="sidebar_overlay" data-open="false"></div>
 
-  <!-- Left Sidebar (Sessions, Projects, Profile & Dashboard) -->
-  <aside id="leftSidebar" class="sidebar_drawer" data-open="false" aria-label="Projects and Sessions">
+  <!-- Left Sidebar (Account, Library, Sections & Drafts) -->
+  <aside id="leftSidebar" class="sidebar_drawer" data-open="false" aria-label="Sections and Drafts">
     <div class="sidebar_header">
       <div class="sidebar_brand">
         <a href="./index.html" class="sidebar_brand_title" id="sidebarBrandLogo" style="text-decoration: none; color: inherit;">StillRoom.</a>
@@ -202,21 +278,13 @@
     </div>
 
     <div class="sidebar_nav">
-      <button type="button" id="sidebarLibraryBtn" class="sidebar_dashboard_btn" style="margin-bottom:6px;">
+      <button type="button" id="sidebarLibraryBtn" class="sidebar_dashboard_btn">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
           <path d="M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"></path>
         </svg>
         <span>Library</span>
       </button>
-      <button type="button" id="sidebarDashboardBtn" class="sidebar_dashboard_btn">
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
-          <path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48ZM32,64H224V88H32ZM224,192H32V104H224v88Zm-96-64a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H136A8,8,0,0,1,128,128Zm0,32a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H136A8,8,0,0,1,128,160ZM64,128a16,16,0,1,1,16,16A16,16,0,0,1,64,128Z"></path>
-        </svg>
-        <span>My Dashboard</span>
-      </button>
     </div>
-
-    <div id="sidebarWorkspaceLinks" style="display:none; padding: 6px 14px 10px; border-bottom: 1px solid rgba(236,226,210,0.08);"></div>
 
     <div class="sidebar_sessions_header">
       <span class="sidebar_sessions_title" id="sidebarSessionsTitle">Sections &amp; Drafts</span>
@@ -962,8 +1030,8 @@
       const initial = (user.displayName || "W").charAt(0).toUpperCase();
 
       sidebarProfilePill.innerHTML = `
-        <div class="sidebar_user_info">
-          <div class="sidebar_avatar">${initial}</div>
+        <div class="sidebar_user_info" id="sidebarUserProfileLink" title="Open Profile &amp; Themes">
+          <div class="sidebar_avatar">${user.avatarUrl ? `<img src="${escapeHtml(user.avatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>` : initial}</div>
           <div class="sidebar_user_details">
             <span class="sidebar_user_name">${escapeHtml(user.displayName || "Writer")}</span>
           </div>
@@ -974,6 +1042,12 @@
           </svg>
         </button>
       `;
+
+      document.getElementById("sidebarUserProfileLink")?.addEventListener("click", async () => {
+        soundEngine.click();
+        if (typeof flushPendingSave === "function") await flushPendingSave();
+        window.location.href = "./profile.html";
+      });
 
       // Logged in users: clicking StillRoom logo keeps them in home.html
       document.getElementById("toolbarBrandLogo")?.setAttribute("href", "./home.html");
@@ -1007,40 +1081,45 @@
     let activeLibraryProject = null;
 
     function configureLibrarySidebar() {
-      const wsBox = document.getElementById("sidebarWorkspaceLinks");
       const titleEl = document.getElementById("sidebarSessionsTitle");
       const newSessLbl = document.getElementById("newSessionLabel");
       if (!activeLibraryProject) return;
+
+      localStorage.setItem("stillroom:active_library_id", activeLibraryProject.id);
+      const railArchive = document.getElementById("railArchiveLink");
+      const railLedger = document.getElementById("railLedgerLink");
+      if (railArchive) {
+        railArchive.href = `./project.html?id=${encodeURIComponent(activeLibraryProject.id)}`;
+        railArchive.style.display = activeLibraryProject.isDailyPages ? "none" : "inline-flex";
+      }
+      if (railLedger) {
+        railLedger.href = `./dashboard.html?library=${encodeURIComponent(activeLibraryProject.id)}`;
+      }
 
       if (activeLibraryProject.isDailyPages) {
         if (newFolderBtn) newFolderBtn.style.display = "none";
         if (titleEl) titleEl.textContent = "Daily Pages";
         if (newSessLbl) newSessLbl.textContent = "New Page";
-        if (wsBox) wsBox.style.display = "none";
       } else {
         if (newFolderBtn) newFolderBtn.style.display = "";
         if (titleEl) titleEl.textContent = activeLibraryProject.title || "Manuscripts";
         if (newSessLbl) newSessLbl.textContent = "Draft";
-        if (wsBox) {
-          const secs = (activeLibraryProject.enabledSections || []).filter((s) => s !== "manuscripts");
-          const labels = {
-            characters: "Characters",
-            worldbuilding: "Worldbuilding",
-            timeline: "Timeline",
-            inspiration: "Inspiration",
-            notes: activeLibraryProject.projectType === "Research" ? "Research & Notes" : "Notes",
-          };
-          wsBox.innerHTML = `
-            <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.06em; color:rgba(236,226,210,0.45); margin-bottom:6px;">Project Workspace</div>
-            <div style="display:flex; flex-wrap:wrap; gap:5px;">
-              <a href="./project.html?id=${encodeURIComponent(activeLibraryProject.id)}" class="sidebar_new_btn" style="text-decoration:none;">Overview</a>
-              ${secs.map((s) => `<a href="./project.html?id=${encodeURIComponent(activeLibraryProject.id)}&tab=${encodeURIComponent(s)}" class="sidebar_new_btn" style="text-decoration:none;">${labels[s] || s}</a>`).join("")}
-            </div>
-          `;
-          wsBox.style.display = "block";
-        }
       }
     }
+
+    document.getElementById("railDeskBtn")?.addEventListener("click", () => {
+      toggleSidebar();
+    });
+    document.getElementById("railArchiveLink")?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      if (typeof flushPendingSave === "function") await flushPendingSave();
+      window.location.href = e.currentTarget.href;
+    });
+    document.getElementById("railLedgerLink")?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      if (typeof flushPendingSave === "function") await flushPendingSave();
+      window.location.href = e.currentTarget.href;
+    });
 
     async function loadProjects() {
       try {

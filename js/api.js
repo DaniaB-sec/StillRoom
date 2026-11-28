@@ -164,6 +164,29 @@ function handleStaticApi(path, options = {}) {
     }
     return { success: true, user: store.user, redirectTo: "./library.html" };
   }
+  if (path === "/api/auth/profile" && method === "PUT") {
+    if (!store.user) throw new Error("Unauthorized");
+    Object.assign(store.user, body);
+    saveStore(store);
+    return { success: true };
+  }
+  if (path === "/api/auth/avatar" && method === "POST") {
+    if (!store.user) throw new Error("Unauthorized");
+    store.user.avatarUrl = body.dataUrl || "";
+    saveStore(store);
+    return { success: true, avatarUrl: store.user.avatarUrl };
+  }
+  if (path === "/api/auth/password" && method === "POST") {
+    if (!store.user) throw new Error("Unauthorized");
+    if ((body.newPassword || "").length < 6 || body.newPassword !== body.confirmPassword) {
+      throw new Error("New password must be 6+ chars and match confirmation.");
+    }
+    return { success: true };
+  }
+  if (path === "/api/auth/account" && method === "DELETE") {
+    localStorage.removeItem(STORE_KEY);
+    return { success: true };
+  }
   if (path === "/api/auth/logout" && method === "POST") {
     store.user = null;
     saveStore(store);
@@ -452,6 +475,7 @@ function handleStaticApi(path, options = {}) {
           ...(body.coverColor !== undefined ? { coverColor: body.coverColor } : {}),
           ...(body.enabledSections !== undefined ? { enabledSections: body.enabledSections } : {}),
           ...(body.customTabs !== undefined ? { customTabs: body.customTabs } : {}),
+          ...(body.worldCategories !== undefined ? { worldCategories: body.worldCategories } : {}),
           updatedAt: new Date().toISOString(),
         });
         saveStore(store);
@@ -705,6 +729,25 @@ export class ApiClient {
       method: "POST",
       body: { displayName, theme, writingPurpose },
     });
+  }
+
+  static async updateProfile(data) {
+    return this.request("/api/auth/profile", { method: "PUT", body: data });
+  }
+
+  static async uploadAvatar(dataUrl) {
+    return this.request("/api/auth/avatar", { method: "POST", body: { dataUrl } });
+  }
+
+  static async changePassword(currentPassword, newPassword, confirmPassword) {
+    return this.request("/api/auth/password", {
+      method: "POST",
+      body: { currentPassword, newPassword, confirmPassword },
+    });
+  }
+
+  static async deleteAccount(password) {
+    return this.request("/api/auth/account", { method: "DELETE", body: { password } });
   }
 
   // Projects / Sessions

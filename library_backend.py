@@ -200,6 +200,8 @@ def init_library_schema(conn):
     lp_cols = {row["name"] for row in cursor.fetchall()}
     if "custom_tabs_json" not in lp_cols:
         cursor.execute("ALTER TABLE library_projects ADD COLUMN custom_tabs_json TEXT DEFAULT '[]'")
+    if "world_categories_json" not in lp_cols:
+        cursor.execute("ALTER TABLE library_projects ADD COLUMN world_categories_json TEXT")
 
     cursor.execute("PRAGMA table_info(characters)")
     c_cols = {row["name"] for row in cursor.fetchall()}
@@ -347,6 +349,9 @@ def _serialize_library_project(row, manuscript_count=0):
     ptype = row["project_type"] or "Novel"
     sections = _parse_json(row["enabled_sections"], DEFAULT_SECTIONS_BY_TYPE.get(ptype, DEFAULT_SECTIONS_BY_TYPE["Novel"]))
     custom_tabs = _parse_json(row["custom_tabs_json"] if "custom_tabs_json" in row.keys() else "[]", [])
+    default_world_cats = ["Locations", "Organizations", "Cultures", "Species", "Objects", "Events", "Concepts", "Custom"]
+    raw_wc = row["world_categories_json"] if "world_categories_json" in row.keys() else None
+    world_cats = _parse_json(raw_wc, default_world_cats) if raw_wc is not None else default_world_cats
     return {
         "id": row["id"],
         "title": row["title"],
@@ -357,6 +362,7 @@ def _serialize_library_project(row, manuscript_count=0):
         "isDailyPages": bool(row["is_daily_pages"]),
         "enabledSections": sections,
         "customTabs": custom_tabs,
+        "worldCategories": world_cats,
         "manuscriptCount": manuscript_count,
         "createdAt": row["created_at"],
         "updatedAt": row["updated_at"],
@@ -581,6 +587,9 @@ def handle_library_request(handler, method, path, query, body, user, base_dir, g
                 if "customTabs" in body and isinstance(body.get("customTabs"), list):
                     updates.append("custom_tabs_json = ?")
                     params.append(json.dumps(body.get("customTabs")))
+                if "worldCategories" in body and isinstance(body.get("worldCategories"), list):
+                    updates.append("world_categories_json = ?")
+                    params.append(json.dumps(body.get("worldCategories")))
                 if updates:
                     updates.append("updated_at = CURRENT_TIMESTAMP")
                     params.append(lib_id)

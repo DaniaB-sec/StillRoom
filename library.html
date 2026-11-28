@@ -26,21 +26,40 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html {
+      font-size: 19px;
+    }
+
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at 20% 10%, rgba(180, 106, 71, 0.09), transparent 45%),
-                  radial-gradient(circle at 80% 90%, rgba(107, 42, 36, 0.12), transparent 50%),
-                  var(--bg-primary);
+      background: var(--bg-primary);
       color: var(--text-primary);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       line-height: 1.5;
-      padding-bottom: 64px;
+      padding-bottom: 72px;
+      position: relative;
     }
 
+    .sr_starfield {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 480px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(ellipse 100% 80% at 50% 0%, rgba(26, 33, 40, 0.92) 0%, rgba(36, 31, 28, 0.52) 60%, rgba(29, 24, 21, 0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0) 100%);
+    }
+    .sr_starfield canvas { display: block; width: 100%; height: 100%; }
+
     .topbar {
-      max-width: 1120px;
+      position: relative;
+      z-index: 2;
+      max-width: 1280px;
       margin: 0 auto;
-      padding: 24px 28px;
+      padding: 26px 32px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -428,40 +447,48 @@
   </style>
 </head>
 <body>
+  <div class="sr_starfield" aria-hidden="true"><canvas id="srStarCanvas"></canvas></div>
+
   <header class="topbar">
     <a class="brand" href="./library.html">
       <span class="brand-mark">StillRoom</span>
       <span class="brand-sub">The Library</span>
     </a>
     <div class="topbar-actions">
-      <a class="btn" href="./dashboard.html">My Dashboard</a>
-      <button class="btn btn-ghost" id="logoutBtn" type="button">Sign out</button>
+      <a class="btn" href="./dashboard.html">Writing Ledger</a>
+      <a class="btn" href="./profile.html">Profile</a>
+      <button class="btn btn-ghost" id="logoutBtn" type="button" title="Sign out">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+          <path d="M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z"/>
+        </svg>
+        <span>Sign out</span>
+      </button>
     </div>
   </header>
 
-  <main class="container">
+  <main class="container" style="position:relative; z-index:2; max-width:1280px;">
     <div class="hero-row">
       <div>
         <h1 class="hero-title">Your Writing Cabinet</h1>
         <p class="hero-greeting" id="greetingText">Opening your library…</p>
       </div>
       <div class="controls-row">
-        <input type="search" id="searchInput" class="search-input" placeholder="Search projects…" />
-        <button class="btn btn-primary" id="newProjectBtn" type="button">+ New Project</button>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search desks…" />
+        <button class="btn btn-primary" id="newProjectBtn" type="button">+ New Desk</button>
       </div>
     </div>
 
-    <div id="libraryGrid" class="library-grid"></div>
+    <div id="libraryGrid" class="library-grid" style="grid-template-columns: repeat(auto-fill, minmax(345px, 1fr));"></div>
     <div id="emptyState" class="empty-state" style="display:none;">
-      <h3>No projects match your search</h3>
-      <p>Try another title, or create a new project desk for your next piece.</p>
+      <h3>No desks match your search</h3>
+      <p>Try another title, or create a new desk for your next piece.</p>
     </div>
   </main>
 
-  <!-- Create / Edit Project Modal -->
+  <!-- Create / Edit Desk Modal -->
   <div class="modal-backdrop" id="projectModal">
     <div class="modal-card">
-      <h2 class="modal-title" id="modalTitle">New Project</h2>
+      <h2 class="modal-title" id="modalTitle">New Desk</h2>
       <form id="projectForm">
         <input type="hidden" id="editProjectId" />
         <div class="field">
@@ -469,7 +496,7 @@
           <input type="text" id="projTitle" required placeholder="e.g., The Glass Conservatory" />
         </div>
         <div class="field">
-          <label for="projType">Project Type</label>
+          <label for="projType">Desk Type</label>
           <select id="projType">
             <option value="Novel">Novel</option>
             <option value="Short Story">Short Story</option>
@@ -482,7 +509,7 @@
         </div>
         <div class="field">
           <label for="projDesc">Description</label>
-          <textarea id="projDesc" rows="3" placeholder="A brief note about this project…"></textarea>
+          <textarea id="projDesc" rows="3" placeholder="A brief note about this desk…"></textarea>
         </div>
         <div class="field">
           <label>Spine Color</label>
@@ -491,7 +518,7 @@
         <div class="error-msg" id="modalError"></div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" id="cancelModalBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="saveModalBtn">Create Project</button>
+          <button type="submit" class="btn btn-primary" id="saveModalBtn">Create Desk</button>
         </div>
       </form>
     </div>
@@ -500,13 +527,13 @@
   <!-- Delete Confirmation Modal -->
   <div class="modal-backdrop" id="deleteModal">
     <div class="modal-card">
-      <h2 class="modal-title">Remove Project?</h2>
+      <h2 class="modal-title">Remove Desk?</h2>
       <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 12px;">
         Are you sure you want to delete <strong id="deleteTargetName" style="color: var(--parchment);"></strong>?
         This will permanently remove all manuscripts, characters, worldbuilding notes, timelines, and inspiration inside it.
       </p>
       <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Keep Project</button>
+        <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Keep Desk</button>
         <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete Permanently</button>
       </div>
     </div>
@@ -514,6 +541,9 @@
 
   <script type="module">
     import { ApiClient } from "./js/api.js";
+    import { applyUserTheme, initStarfield } from "./js/themes.js";
+
+    initStarfield("srStarCanvas");
 
     const COVER_COLORS = ["#6b2a24", "#4a332a", "#3d4a3a", "#324354", "#6b5335", "#51384a", "#7b432b"];
     let selectedColor = COVER_COLORS[0];
@@ -604,7 +634,7 @@
             </div>
             <div class="desk-footer">
               <a class="btn btn-primary" href="./home.html?library=${encodeURIComponent(proj.id)}">Open Desk</a>
-              ${proj.isDailyPages ? "" : `<a class="btn" href="./project.html?id=${encodeURIComponent(proj.id)}">Workspace</a>`}
+              ${proj.isDailyPages ? "" : `<a class="btn" href="./project.html?id=${encodeURIComponent(proj.id)}">Archive</a>`}
             </div>
           </div>
         `;
@@ -617,8 +647,8 @@
 
     function openCreateModal() {
       editIdEl.value = "";
-      document.getElementById("modalTitle").textContent = "New Project";
-      document.getElementById("saveModalBtn").textContent = "Create Project";
+      document.getElementById("modalTitle").textContent = "New Desk";
+      document.getElementById("saveModalBtn").textContent = "Create Desk";
       titleEl.value = "";
       typeEl.value = "Novel";
       typeEl.disabled = false;
@@ -710,6 +740,7 @@
           window.location.href = "./login.html";
           return;
         }
+        applyUserTheme(me.user);
         greetingEl.textContent = me.greeting?.greeting || `Welcome back, ${me.user?.displayName || "Writer"}.`;
         await loadLibrary();
       } catch (err) {

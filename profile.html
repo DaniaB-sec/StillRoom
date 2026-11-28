@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StillRoom — Profile &amp; Preferences</title>
+  <link rel="icon" type="image/svg+xml" href="./SVG/goldstar-icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #1d1815;
+      --bg-surface: #26201c;
+      --bg-elevated: #2f2823;
+      --border-warm: rgba(236, 226, 210, 0.14);
+      --border-soft: rgba(236, 226, 210, 0.08);
+      --text-primary: #f3ece2;
+      --text-secondary: #cbbfae;
+      --text-muted: #988b7a;
+      --accent: #b46a47;
+      --accent-hover: #c97a54;
+      --parchment: #ece2d2;
+      --danger: #c45c52;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      position: relative;
+    }
+
+    /* Starry Night Backdrop */
+    .sr_starfield {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 460px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(ellipse 100% 80% at 50% 0%, rgba(26, 33, 40, 0.92) 0%, rgba(36, 31, 28, 0.52) 60%, rgba(29, 24, 21, 0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0) 100%);
+    }
+    .sr_starfield canvas { display: block; width: 100%; height: 100%; }
+
+    /* Thin Persistent Icon Rail */
+    .sr_rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 52px;
+      background: rgba(20, 16, 13, 0.86);
+      border-right: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0;
+      gap: 10px;
+      z-index: 40;
+      backdrop-filter: blur(8px);
+    }
+
+    .sr_rail_btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .sr_rail_btn:hover, .sr_rail_btn.active {
+      background: rgba(180, 106, 71, 0.18);
+      border-color: rgba(180, 106, 71, 0.45);
+      color: var(--parchment);
+    }
+
+    .page-shell {
+      flex: 1;
+      margin-left: 52px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 2;
+      min-width: 0;
+    }
+
+    .topbar {
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(29, 24, 21, 0.72);
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-title {
+      font-family: Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 400;
+      color: var(--parchment);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-warm);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      text-decoration: none;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .btn:hover { background: var(--bg-elevated); border-color: rgba(236, 226, 210, 0.28); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fdf8f2; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+    .btn-ghost:hover { background: rgba(236, 226, 210, 0.08); color: var(--text-primary); }
+    .btn-danger { background: rgba(196, 92, 82, 0.16); border-color: rgba(196, 92, 82, 0.45); color: #f3b5ae; }
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+
+    .profile-layout {
+      max-width: 1020px;
+      width: 100%;
+      margin: 28px auto 64px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 24px;
+    }
+
+    .profile-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pnav-btn {
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .pnav-btn:hover { background: rgba(236, 226, 210, 0.06); color: var(--text-primary); }
+    .pnav-btn.active { background: rgba(180, 106, 71, 0.2); color: var(--parchment); font-weight: 500; }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 26px;
+    }
+
+    .panel h2 {
+      font-family: Georgia, serif;
+      font-size: 1.45rem;
+      font-weight: 400;
+      color: var(--parchment);
+      margin-bottom: 6px;
+    }
+    .panel-sub { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 22px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .field label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .input, .select, .textarea {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-warm);
+      color: var(--text-primary);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+
+    .avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-circle {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, serif;
+      font-size: 1.8rem;
+      color: var(--parchment);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .theme-card {
+      border: 2px solid var(--border-warm);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .theme-card:hover { transform: translateY(-2px); }
+    .theme-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(180, 106, 71, 0.35); }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .color-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-warm);
+      padding: 8px 10px;
+      border-radius: 9px;
+    }
+    .color-box input[type="color"] {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .conn-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 12px;
+    }
+
+    .status-msg {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: #a9d4a3;
+      display: none;
+    }
+    .status-msg.err { color: #f3b5ae; }
+
+    @media (max-width: 760px) {
+      .profile-layout { grid-template-columns: 1fr; }
+      .profile-nav { flex-direction: row; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sr_starfield" aria-hidden="true"><canvas id="srStarCanvas"></canvas></div>
+
+  <!-- Thin Persistent Icon Rail -->
+  <nav class="sr_rail" aria-label="StillRoom Spaces">
+    <a class="sr_rail_btn" id="railDesk" href="./home.html" title="Desk (Typewriter)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M224,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,224,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"/>
+      </svg>
+    </a>
+    <a class="sr_rail_btn" id="railArchive" href="./project.html" title="Archive (Cards &amp; Notes)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM172.42,72.84l-64,32a8.05,8.05,0,0,0-3.58,3.58l-32,64A8,8,0,0,0,80,184a8.1,8.1,0,0,0,3.58-.84l64-32a8.05,8.05,0,0,0,3.58-3.58l32-64a8,8,0,0,0-10.74-10.74ZM138,138,97.89,158.11,118,118l40.15-20.07Z"/>
+      </svg>
+    </a>
+    <a class="sr_rail_btn" id="railLedger" href="./dashboard.html" title="Writing Ledger">
+      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M200,32H72A32,32,0,0,0,40,64V192a32,32,0,0,0,32,32H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32ZM72,48H200V168H72a31.82,31.82,0,0,0-16,4.29V64A16,16,0,0,1,72,48ZM200,208H72a16,16,0,0,1,0-32H200Z"/>
+      </svg>
+    </a>
+  </nav>
+
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="btn btn-sm" href="./library.html">← Library</a>
+        <h1 class="topbar-title">Writer Profile</h1>
+      </div>
+      <div>
+        <button class="btn btn-ghost btn-sm" id="signOutBtn" type="button" title="Sign out">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z"/>
+          </svg>
+          <span>Sign out</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="profile-layout">
+      <aside class="profile-nav" id="profileNav">
+        <button class="pnav-btn active" data-sec="profile" type="button">Profile</button>
+        <button class="pnav-btn" data-sec="themes" type="button">Themes</button>
+        <button class="pnav-btn" data-sec="settings" type="button">Settings</button>
+        <button class="pnav-btn" data-sec="privacy" type="button">Privacy</button>
+        <button class="pnav-btn" data-sec="connections" type="button">Connections</button>
+        <button class="pnav-btn" data-sec="account" type="button">Password &amp; Account</button>
+      </aside>
+
+      <main class="panel" id="profilePanel"></main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { ApiClient } from "./js/api.js";
+    import { THEME_PRESETS, applyUserTheme, initStarfield } from "./js/themes.js";
+
+    initStarfield("srStarCanvas");
+
+    const activeLib = localStorage.getItem("stillroom:active_library_id");
+    if (activeLib) {
+      document.getElementById("railDesk").href = `./home.html?library=${encodeURIComponent(activeLib)}`;
+      document.getElementById("railArchive").href = `./project.html?id=${encodeURIComponent(activeLib)}`;
+      document.getElementById("railLedger").href = `./dashboard.html?library=${encodeURIComponent(activeLib)}`;
+    }
+
+    let user = null;
+    let activeSec = "profile";
+    const panel = document.getElementById("profilePanel");
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showStatus(msg, isErr = false) {
+      const el = document.getElementById("secStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "status-msg" + (isErr ? " err" : "");
+      el.style.display = "block";
+    }
+
+    function renderSection() {
+      if (!user) return;
+      if (activeSec === "profile") return renderProfileSec();
+      if (activeSec === "themes") return renderThemesSec();
+      if (activeSec === "settings") return renderSettingsSec();
+      if (activeSec === "privacy") return renderPrivacySec();
+      if (activeSec === "connections") return renderConnectionsSec();
+      if (activeSec === "account") return renderAccountSec();
+    }
+
+    function renderProfileSec() {
+      const initial = (user.displayName || "W")[0].toUpperCase();
+      panel.innerHTML = `
+        <h2>Profile</h2>
+        <p class="panel-sub">Your writer identity across StillRoom.</p>
+        <div class="avatar-row">
+          <div class="avatar-circle">
+            ${user.avatarUrl ? `<img src="${escapeHtml(user.avatarUrl)}" alt="Avatar" />` : initial}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <label class="btn btn-sm" style="cursor:pointer;">
+              Upload Picture
+              <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none;" />
+            </label>
+            ${user.avatarUrl ? `<button type="button" class="btn btn-ghost btn-sm" id="removeAvatarBtn">Remove</button>` : ""}
+          </div>
+        </div>
+        <form id="profileForm">
+          <div class="field"><label>Username / Display Name</label><input class="input" id="pName" value="${escapeHtml(user.displayName)}" required /></div>
+          <div class="field"><label>Email</label><input class="input" value="${escapeHtml(user.email)}" disabled style="opacity:0.65;" /></div>
+          <div class="field"><label>About You</label><textarea class="textarea" id="pBio" rows="4" placeholder="What do you write? A quiet note about yourself…">${escapeHtml(user.bio || "")}</textarea></div>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+          <div id="secStatus" class="status-msg"></div>
+        </form>
+      `;
+
+      document.getElementById("avatarInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const res = await ApiClient.uploadAvatar(reader.result);
+            user.avatarUrl = res.avatarUrl;
+            renderProfileSec();
+            showStatus("Profile picture updated.");
+          } catch (err) { showStatus(err.message, true); }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById("removeAvatarBtn")?.addEventListener("click", async () => {
+        await ApiClient.uploadAvatar("");
+        user.avatarUrl = "";
+        renderProfileSec();
+      });
+
+      document.getElementById("profileForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const displayName = document.getElementById("pName").value.trim();
+          const bio = document.getElementById("pBio").value;
+          await ApiClient.updateProfile({ displayName, bio });
+          user.displayName = displayName;
+          user.bio = bio;
+          showStatus("Profile saved.");
+        } catch (err) { showStatus(err.message, true); }
+      });
+    }
+
+    function renderThemesSec() {
+      const curPreset = user.themePreset || "stillroom";
+      const basePreset = THEME_PRESETS[curPreset] || THEME_PRESETS.stillroom;
+      const ct = curPreset === "custom" ? { ...THEME_PRESETS.stillroom, ...(user.customTheme || {}) } : { ...basePreset };
+
+      panel.innerHTML = `
+        <h2>Themes</h2>
+        <p class="panel-sub">Choose a curated atmosphere or craft your own custom StillRoom palette.</p>
+        <div class="theme-grid" id="presetGrid"></div>
+
+        <div style="border-top:1px solid var(--border-soft); padding-top:20px; margin-top:8px;">
+          <h3 style="font-family:Georgia,serif; font-weight:400; color:var(--parchment); margin-bottom:12px;">Custom Theme Studio</h3>
+          <div class="color-grid">
+            <div class="color-box"><input type="color" id="ctBg" value="${escapeHtml(ct.bg)}" /><span>Background</span></div>
+            <div class="color-box"><input type="color" id="ctSurface" value="${escapeHtml(ct.surface)}" /><span>Cards</span></div>
+            <div class="color-box"><input type="color" id="ctAccent" value="${escapeHtml(ct.accent)}" /><span>Accent</span></div>
+            <div class="color-box"><input type="color" id="ctText" value="${escapeHtml(ct.text)}" /><span>Text</span></div>
+          </div>
+          <div class="field">
+            <label>Typography</label>
+            <select class="select" id="ctFont">
+              <option value='"Inter", -apple-system, BlinkMacSystemFont, sans-serif' ${ct.font?.includes("Inter") ? "selected" : ""}>Clean Sans (Inter)</option>
+              <option value='Georgia, "Times New Roman", serif' ${ct.font?.includes("Georgia") ? "selected" : ""}>Classic Serif (Georgia)</option>
+              <option value='"Courier Prime", monospace' ${ct.font?.includes("Courier") ? "selected" : ""}>Typewriter (Courier Prime)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" id="saveCustomThemeBtn">Apply Custom Theme</button>
+          <div id="secStatus" class="status-msg"></div>
+        </div>
+      `;
+
+      const grid = document.getElementById("presetGrid");
+      Object.entries(THEME_PRESETS).forEach(([key, p]) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "theme-card" + (curPreset === key ? " active" : "");
+        card.style.background = p.surface;
+        card.style.color = p.text;
+        card.innerHTML = `
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <span style="width:14px; height:14px; border-radius:50%; background:${p.bg}; border:1px solid rgba(255,255,255,0.2);"></span>
+            <span style="width:14px; height:14px; border-radius:50%; background:${p.accent};"></span>
+            <span style="width:14px; height:14px; border-radius:50%; background:${p.parchment};"></span>
+          </div>
+          <div style="font-family:Georgia,serif; font-size:1rem; margin-bottom:3px;">${escapeHtml(p.name)}</div>
+          <div style="font-size:0.78rem; opacity:0.78;">${escapeHtml(p.desc)}</div>
+        `;
+        card.addEventListener("click", async () => {
+          user.themePreset = key;
+          user.customTheme = {};
+          applyUserTheme(user);
+          await ApiClient.updateProfile({ themePreset: key, customTheme: {} });
+          renderThemesSec();
+          showStatus(`Applied "${p.name}".`);
+        });
+        grid.appendChild(card);
+      });
+
+      document.getElementById("saveCustomThemeBtn").addEventListener("click", async () => {
+        const customTheme = {
+          bg: document.getElementById("ctBg").value,
+          surface: document.getElementById("ctSurface").value,
+          elevated: document.getElementById("ctSurface").value,
+          accent: document.getElementById("ctAccent").value,
+          accentHover: document.getElementById("ctAccent").value,
+          text: document.getElementById("ctText").value,
+          secondary: document.getElementById("ctText").value,
+          parchment: document.getElementById("ctText").value,
+          font: document.getElementById("ctFont").value,
+        };
+        user.themePreset = "custom";
+        user.customTheme = customTheme;
+        applyUserTheme(user);
+        await ApiClient.updateProfile({ themePreset: "custom", customTheme });
+        renderThemesSec();
+        showStatus("Custom theme saved and applied.");
+      });
+    }
+
+    function renderSettingsSec() {
+      panel.innerHTML = `
+        <h2>Settings</h2>
+        <p class="panel-sub">Your writing goals and default creative focus.</p>
+        <form id="settingsForm">
+          <div class="field"><label>Primary Writing Purpose</label>
+            <select class="select" id="sPurpose">
+              ${["creative", "novel", "journal", "research", "screenplay", "poetry"].map((p) => `<option value="${p}" ${user.writingPurpose === p ? "selected" : ""}>${p[0].toUpperCase() + p.slice(1)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field"><label>Daily Word Goal</label><input class="input" type="number" id="sDaily" min="50" value="${user.dailyGoal || 500}" /></div>
+          <div class="field"><label>Weekly Word Goal</label><input class="input" type="number" id="sWeekly" min="100" value="${user.weeklyGoal || 2500}" /></div>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+          <div id="secStatus" class="status-msg"></div>
+        </form>
+      `;
+
+      document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const dailyGoal = parseInt(document.getElementById("sDaily").value, 10) || 500;
+        const weeklyGoal = parseInt(document.getElementById("sWeekly").value, 10) || 2500;
+        const writingPurpose = document.getElementById("sPurpose").value;
+        await Promise.all([
+          ApiClient.updateProfile({ writingPurpose }),
+          ApiClient.updateGoals(dailyGoal, weeklyGoal),
+        ]);
+        user.writingPurpose = writingPurpose;
+        user.dailyGoal = dailyGoal;
+        user.weeklyGoal = weeklyGoal;
+        showStatus("Writing settings updated.");
+      });
+    }
+
+    function renderPrivacySec() {
+      const priv = user.privacy || {};
+      panel.innerHTML = `
+        <h2>Privacy &amp; Data</h2>
+        <p class="panel-sub">You remain in full control of your manuscripts and archive.</p>
+        <form id="privForm">
+          <label style="display:flex; align-items:center; gap:10px; margin-bottom:14px; cursor:pointer;">
+            <input type="checkbox" id="privStats" ${priv.trackRhythms !== false ? "checked" : ""} />
+            <span>Record daily word-count rhythms in my Writing Ledger</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:10px; margin-bottom:20px; cursor:pointer;">
+            <input type="checkbox" id="privLocal" ${priv.localRecovery !== false ? "checked" : ""} />
+            <span>Keep offline IndexedDB manuscript recovery backups in this browser</span>
+          </label>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">Save Privacy Preferences</button>
+            <button type="button" class="btn" id="exportDataBtn">Export All My Data (.json)</button>
+          </div>
+          <div id="secStatus" class="status-msg"></div>
+        </form>
+      `;
+
+      document.getElementById("privForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        user.privacy = {
+          trackRhythms: document.getElementById("privStats").checked,
+          localRecovery: document.getElementById("privLocal").checked,
+        };
+        await ApiClient.updateProfile({ privacy: user.privacy });
+        showStatus("Privacy preferences saved.");
+      });
+
+      document.getElementById("exportDataBtn").addEventListener("click", async () => {
+        const [libs, projs] = await Promise.all([ApiClient.getLibraryProjects(), ApiClient.getProjects()]);
+        const blob = new Blob([JSON.stringify({ user: { email: user.email, displayName: user.displayName }, desks: libs.projects, manuscripts: projs.projects }, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "stillroom-export.json";
+        a.click();
+      });
+    }
+
+    function renderConnectionsSec() {
+      panel.innerHTML = `
+        <h2>Connections</h2>
+        <p class="panel-sub">Link external companions to your writing room.</p>
+        <div class="conn-card">
+          <div>
+            <div style="font-family:Georgia,serif; font-size:1.05rem; color:var(--parchment);">Spotify</div>
+            <div style="font-size:0.84rem; color:var(--text-muted);">Play your ambient writing playlists directly from the Desk.</div>
+          </div>
+          <span class="btn btn-sm" style="opacity:0.6; cursor:default;">Coming Soon</span>
+        </div>
+        <div class="conn-card">
+          <div>
+            <div style="font-family:Georgia,serif; font-size:1.05rem; color:var(--parchment);">Google Drive Backup</div>
+            <div style="font-size:0.84rem; color:var(--text-muted);">Mirror finished drafts to a private Drive folder.</div>
+          </div>
+          <span class="btn btn-sm" style="opacity:0.6; cursor:default;">Coming Soon</span>
+        </div>
+      `;
+    }
+
+    function renderAccountSec() {
+      panel.innerHTML = `
+        <h2>Password &amp; Account</h2>
+        <p class="panel-sub">Update your password or permanently close your StillRoom account.</p>
+
+        <form id="pwForm" style="margin-bottom:28px; padding-bottom:24px; border-bottom:1px solid var(--border-soft);">
+          <h3 style="font-family:Georgia,serif; font-weight:400; color:var(--parchment); margin-bottom:12px;">Change Password</h3>
+          <div class="field"><label>Current Password</label><input class="input" type="password" id="curPw" required /></div>
+          <div class="field"><label>New Password (6+ characters)</label><input class="input" type="password" id="newPw" minlength="6" required /></div>
+          <div class="field"><label>Confirm New Password</label><input class="input" type="password" id="confPw" minlength="6" required /></div>
+          <button type="submit" class="btn btn-primary">Update Password</button>
+          <div id="secStatus" class="status-msg"></div>
+        </form>
+
+        <div>
+          <h3 style="font-family:Georgia,serif; font-weight:400; color:#f3b5ae; margin-bottom:8px;">Delete Account</h3>
+          <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:14px;">
+            Permanently deletes your account, all Desks, manuscripts, characters, worldbuilding, timelines, and uploaded images. This cannot be undone.
+          </p>
+          <div class="field" style="max-width:320px;">
+            <label>Confirm with your password</label>
+            <input class="input" type="password" id="delPw" placeholder="Enter password to confirm" />
+          </div>
+          <button type="button" class="btn btn-danger" id="deleteAccountBtn">Delete My Account</button>
+        </div>
+      `;
+
+      document.getElementById("pwForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await ApiClient.changePassword(
+            document.getElementById("curPw").value,
+            document.getElementById("newPw").value,
+            document.getElementById("confPw").value
+          );
+          document.getElementById("pwForm").reset();
+          showStatus("Password updated. Other sessions have been signed out.");
+        } catch (err) { showStatus(err.message, true); }
+      });
+
+      document.getElementById("deleteAccountBtn").addEventListener("click", async () => {
+        const pw = document.getElementById("delPw").value;
+        if (!pw) { showStatus("Enter your password to delete your account.", true); return; }
+        if (!confirm("Are you completely sure? All your Desks and manuscripts will be permanently deleted.")) return;
+        try {
+          await ApiClient.deleteAccount(pw);
+          window.location.href = "./index.html";
+        } catch (err) { showStatus(err.message, true); }
+      });
+    }
+
+    document.querySelectorAll(".pnav-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".pnav-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        activeSec = b.getAttribute("data-sec");
+        renderSection();
+      });
+    });
+
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      await ApiClient.logout();
+      window.location.href = "./login.html";
+    });
+
+    (async () => {
+      try {
+        const me = await ApiClient.getMe();
+        if (!me.authenticated) {
+          window.location.href = "./login.html";
+          return;
+        }
+        user = me.user;
+        applyUserTheme(user);
+        renderSection();
+      } catch {
+        window.location.href = "./login.html";
+      }
+    })();
+  </script>
+</body>
+</html>

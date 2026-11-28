@@ -102,6 +102,11 @@ export const AMBIENCES = {
   fire_rain: "Fireplace + Rain",
   fire: "Fireplace",
   rain: "Rain",
+  drizzle: "Gentle Drizzle",
+  river: "River Stream",
+  fan: "Ceiling Fan",
+  white_noise: "White Noise",
+  brown_noise: "Brown Noise",
   nature: "Nature",
   night_wind: "Night Wind",
 };
