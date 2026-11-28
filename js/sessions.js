@@ -1,4 +1,4 @@
-// Type&Write - Multi-Project Session Manager
+// StillRoom - Multi-Project Session Manager
 
 import { INITIAL_TEXT, getPageTitle, countWords } from "./config.js";
 
@@ -113,7 +113,7 @@ export class SessionManager {
       session.title = customTitle;
     } else if (!session.customTitle) {
       const derived = getPageTitle(text);
-      if (derived && derived !== "Typelo" && derived !== "Type&Write") {
+      if (derived && derived !== "StillRoom") {
         session.title = derived;
       }
     }

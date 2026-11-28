@@ -19,7 +19,7 @@
 }
 
 /* ==========================================================================
-   Type&Write: Vintage Typewriter Left Sidebar
+   StillRoom: Vintage Typewriter Left Sidebar
    ========================================================================== */
 .sidebar_overlay {
   position: fixed;
@@ -441,7 +441,7 @@
 }
 
 /* ==========================================================================
-   Type&Write: Vintage Dashboard View
+   StillRoom: Vintage Dashboard View
    ========================================================================== */
 .dashboard_view {
   position: fixed;
@@ -676,7 +676,7 @@
 }
 
 /* ==========================================================================
-   Type&Write: Vintage Modals (Auth & Onboarding)
+   StillRoom: Vintage Modals (Auth & Onboarding)
    ========================================================================== */
 .modal_backdrop {
   position: fixed;

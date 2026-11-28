@@ -1,4 +1,4 @@
-// Type&Write - Client-Side Authentication, Profile, and Dynamic Time Greetings
+// StillRoom - Client-Side Authentication, Profile, and Dynamic Time Greetings
 
 const STORAGE_KEY_USERS = "typewrite_users";
 const STORAGE_KEY_ACTIVE = "typewrite_active_user";

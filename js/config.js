@@ -1,4 +1,4 @@
-// Typelo Configuration, Themes, and Defaults
+// StillRoom Configuration, Themes, and Defaults
 
 export const DEFAULT_CONFIG = {
   paper: "velin",

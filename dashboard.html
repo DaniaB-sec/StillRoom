@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="theme-color" content="#1d1815"/>
   <title>Writing Ledger — stillroom.</title>
-  <link rel="icon" href="./favicon.svg"/>
+  <link rel="icon" type="image/svg+xml" href="./SVG/goldstar-icon.svg"/>
   <link rel="stylesheet" href="./css/style.css"/>
   <style>
     :root {
@@ -933,7 +933,7 @@
     // Load local settings
     let userConfig = { ...DEFAULT_CONFIG };
     try {
-      const saved = localStorage.getItem("typelo:page");
+      const saved = localStorage.getItem("stillroom:page") || localStorage.getItem("typelo:page");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.settings) {
@@ -1203,9 +1203,9 @@
     function persistConfig(patch) {
       userConfig = { ...userConfig, ...patch };
       try {
-        const existing = JSON.parse(localStorage.getItem("typelo:page") || "{}");
+        const existing = JSON.parse(localStorage.getItem("stillroom:page") || localStorage.getItem("typelo:page") || "{}");
         existing.settings = userConfig;
-        localStorage.setItem("typelo:page", JSON.stringify(existing));
+        localStorage.setItem("stillroom:page", JSON.stringify(existing));
       } catch (_) {}
       ApiClient.saveSettings(userConfig).catch(() => {});
     }

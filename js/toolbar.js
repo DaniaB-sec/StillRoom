@@ -1,4 +1,4 @@
-// Typelo Toolbar - Top Navigation, Toggles, and Export Actions
+// StillRoom Toolbar - Top Navigation, Toggles, and Export Actions
 
 export class TypewriterToolbar {
   constructor({

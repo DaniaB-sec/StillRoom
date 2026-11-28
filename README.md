@@ -1,27 +1,27 @@
-# Type&Write 🖋️
+# StillRoom 🖋️
 
 > A typewriter for the quiet hours. A sheet under a warm lamp, the sound of each key, nothing else on screen.
 
-Type&Write is an authentic vintage typewriter web application with real Web Audio API acoustic synthesis, real ambient background audio, multi-project sessions, client-side authentication, witty context-aware greetings, and a comprehensive writing dashboard (tracking active writing time, words added, words deleted, and streaks).
+StillRoom is an authentic vintage typewriter web application with real Web Audio API acoustic synthesis, real ambient background audio, multi-project sessions, client-side authentication, witty context-aware greetings, and a comprehensive writing dashboard (tracking active writing time, words added, words deleted, and streaks).
 
 ---
 
 ## 🚀 How to Host on GitHub Pages (in 2 Minutes)
 
-Because Type&Write is designed with a **zero-backend client-side architecture** and **100% relative asset paths**, it is immediately ready to deploy to GitHub Pages without any build steps or server configurations.
+Because StillRoom is designed with a **zero-backend client-side architecture** and **100% relative asset paths**, it is immediately ready to deploy to GitHub Pages without any build steps or server configurations.
 
 ### Step 1: Initialize Git and Commit
-Open your terminal in this `Mine` folder:
+Open your terminal in this `StillRoom` folder:
 
 ```bash
-cd /path/to/Mine
+cd /path/to/StillRoom
 git init
 git add .
-git commit -m "Initial release of Type&Write"
+git commit -m "Initial release of StillRoom"
 ```
 
 ### Step 2: Create a GitHub Repository and Push
-1. Go to [GitHub.com/new](https://github.com/new) and create a repository (e.g., `type-and-write`).
+1. Go to [GitHub.com/new](https://github.com/new) and create a repository (e.g., `StillRoom`).
 2. Link and push your code:
 
 ```bash
@@ -44,7 +44,7 @@ git push -u origin main
 
 ## 💻 Local Development
 
-You can run Type&Write locally anytime using Python:
+You can run StillRoom locally anytime using Python:
 
 ```bash
 python3 server.py 8080

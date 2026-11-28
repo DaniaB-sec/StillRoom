@@ -1,4 +1,4 @@
-// Type&Write - Writing Analytics & Progress Tracker (Time, Added, Deleted, Goals)
+// StillRoom - Writing Analytics & Progress Tracker (Time, Added, Deleted, Goals)
 
 import { countWords } from "./config.js";
 

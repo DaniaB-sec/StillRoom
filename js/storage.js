@@ -2,7 +2,7 @@
 
 const DB_NAME = "stillroom_db";
 const DB_VERSION = 1;
-const SETTINGS_KEY = "typelo:page";
+const SETTINGS_KEY = "stillroom:page";
 const FALLBACK_PREFIX = "stillroom:draft:";
 const MAX_VERSIONS_PER_DRAFT = 25;
 

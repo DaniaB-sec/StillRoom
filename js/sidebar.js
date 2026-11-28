@@ -1,4 +1,4 @@
-// Type&Write - Left-Side Sessions & Projects Sidebar
+// StillRoom - Left-Side Sessions & Projects Sidebar
 
 import { countWords } from "./config.js";
 

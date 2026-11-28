@@ -1,4 +1,4 @@
-// Type&Write - "My Dashboard" Progress, Goals, and Session Details
+// StillRoom - "My Dashboard" Progress, Goals, and Session Details
 
 import { countWords } from "./config.js";
 
@@ -50,7 +50,7 @@ export class TypewriterDashboard {
       <div class="dashboard_header_card">
         <div class="dashboard_greeting_badge">${greeting.tag}</div>
         <h1 class="dashboard_greeting_title">${greeting.greeting}</h1>
-        <p class="dashboard_greeting_subtitle">Type&Write Progress & Insights · Every keystroke etched in ink.</p>
+        <p class="dashboard_greeting_subtitle">StillRoom Progress & Insights · Every keystroke etched in ink.</p>
       </div>
     `;
 

@@ -1,4 +1,4 @@
-// Typelo Sound Engine - Web Audio API Synthesis and Ambient Loops
+// StillRoom Sound Engine - Web Audio API Synthesis and Ambient Loops
 
 const PROFILES = {
   portable: {

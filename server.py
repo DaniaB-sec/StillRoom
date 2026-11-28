@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Type&Write Backend Server
+StillRoom Backend Server
 - SQLite database with 100% prepared parameterized SQL queries (SQL injection proof)
 - PBKDF2-HMAC-SHA256 salted password hashing
 - Cookie-based authentication sessions
@@ -1348,7 +1348,7 @@ def run():
 
     server_address = ("127.0.0.1", port)
     httpd = HTTPServer(server_address, TypeWriteHandler)
-    print(f"Type&Write server running at: http://localhost:{port}/")
+    print(f"StillRoom server running at: http://localhost:{port}/")
     print(f"Database: {DB_PATH}")
     print(f"Root Directory: {BASE_DIR}")
     try:

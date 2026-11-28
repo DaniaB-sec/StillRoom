@@ -1,4 +1,4 @@
-// Typelo Typewriter Editor Engine - Physics, Cursor Tracking, and Layout
+// StillRoom Typewriter Editor Engine - Physics, Cursor Tracking, and Layout
 
 import {
   PAPERS,
@@ -154,7 +154,7 @@ export class TypewriterEditor {
     // Persist settings only; manuscript text is saved per-draft by home.html
     try {
       localStorage.setItem(
-        "typelo:page",
+        "stillroom:page",
         JSON.stringify({
           settings: this.config,
           updatedAt: new Date().toISOString(),

@@ -1,4 +1,4 @@
-// Typelo Settings Drawer - Full Personal Customization (All Unlocked)
+// StillRoom Settings Drawer - Full Personal Customization (All Unlocked)
 
 import { PAPERS, FONTS, MACHINES, AMBIENCES } from "./config.js";
 
